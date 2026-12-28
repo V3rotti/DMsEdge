@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8"><title>Foundry-Attrappe</title>
+<button id="open">Öffnen</button><pre id="log"></pre>
+<script type="module">
+const hooks = {};
+window.Hooks = {
+  on: (n, f) => (hooks[n] ??= []).push(f), once: (n, f) => Hooks.on(n, f),
+  call: (n, ...a) => (hooks[n] ?? []).forEach(f => f(...a))
+};
+const log = t => document.getElementById('log').textContent += t + '\n';
+const make = (id, name, hp, ac, flags = {}) => ({
+  id, uuid: 'Actor.' + id, name, img: null, statuses: new Set(), itemTypes: { class: [{ name: 'Druid', system: { levels: 3 } }] },
+  system: { attributes: { hp: { value: hp, max: hp, temp: 0 }, ac: { value: ac }, spellcasting: 'wis', spell: { dc: 13 } },
+    skills: { prc: { passive: 15 }, ins: { passive: 13 }, inv: { passive: 10 } }, spells: { spell1: { value: 1, max: 4 } }, details: { race: { name: 'Elf' } } },
+  getFlag: (_, k) => flags[k]
+});
+const base = make('a', 'Testdruide', 33, 15);
+const stale = make('s', 'Testdruide (Ratte)', 1, 10, { isPolymorphed: true, originalActor: 'a' });
+const bear = make('b', 'Testdruide (Braunbär)', 34, 11, { isPolymorphed: true, originalActor: 'a' });
+const scene = { id: '1', name: 'Testszene', active: true, tokens: [{ actor: base }] };
+const stored = {};
+const game = window.game = {
+  user: { isGM: true }, world: { title: 'Testwelt' }, combat: null,
+  users: [{ isGM: true }, { isGM: false, character: base }],
+  actors: [base, stale], i18n: { localize: x => x },
+  scenes: { active: scene, contents: [scene], get: () => scene },
+  modules: { get: () => (game.mod ??= {}) },
+  settings: {
+    register: (_, k, d) => stored[k] ??= localStorage.getItem('h-' + k) ?? d.default,
+    get: (_, k) => k === 'volume' ? Number(stored[k]) : stored[k],
+    set: (_, k, v) => { stored[k] = v; localStorage.setItem('h-' + k, v); }
+  }
+};
+window.CONFIG = { statusEffects: { prone: { id: 'prone', name: 'Liegend' } } };
+window.canvas = { scene };
+window.ui = { notifications: { warn: log } };
+window.syrinscapeControl = { utils: Object.fromEntries(['playMood', 'stopMood', 'playElement', 'stopElement', 'stopAll', 'setVolume']
+  .map(n => [n, async (...a) => (log(n + ' ' + JSON.stringify(a)), true)])) };
+window.transform = on => { scene.tokens = [{ actor: on ? bear : base }]; Hooks.call('updateToken'); };
+await import('../scripts/main.mjs');
+Hooks.call('init');
+Hooks.call('ready');
+document.getElementById('open').onclick = () => game.mod.api.open();
+</script>

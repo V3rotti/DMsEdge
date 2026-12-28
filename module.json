@@ -1,0 +1,13 @@
+{
+  "id": "dmsedge",
+  "title": "DMsEdge",
+  "description": "DM-Screen im eigenen Fenster, z. B. für das Corsair Xeneon Edge (nur GM).",
+  "version": "0.3.0",
+  "authors": [{ "name": "V3rotti" }],
+  "compatibility": { "minimum": "13", "verified": "14" },
+  "relationships": { "recommends": [{ "id": "syrinscape-control", "type": "module" }] },
+  "esmodules": ["scripts/main.mjs"],
+  "url": "https://github.com/V3rotti/DMsEdge",
+  "manifest": "https://raw.githubusercontent.com/V3rotti/DMsEdge/main/module.json",
+  "download": "https://raw.githubusercontent.com/V3rotti/DMsEdge/main/dist/dmsedge.zip"
+}
