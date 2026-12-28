@@ -1,8 +1,6 @@
 // Oberfläche. Läuft im Kontext von Foundry und zeichnet in das Fenster "win".
 
-const PAGE = css => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DMsEdge</title>
-<link rel="stylesheet" href="${css}"></head><body>
-<nav><strong>DMsEdge</strong>
+const PAGE = `<nav><strong>DMsEdge</strong>
   <button data-tab="overview" class="on">Overview</button><button data-tab="combat">Combat</button>
   <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button>
   <span id="status"></span><button id="full">Fullscreen</button></nav>
@@ -36,13 +34,16 @@ const PAGE = css => `<!doctype html><html lang="en"><head><meta charset="utf-8">
 </main>
 <dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
-<div id="toast" role="alert"></div></body></html>`;
+<div id="toast" role="alert"></div>`;
 
 export function mount(win, adapter) {
   const doc = win.document;
-  doc.open();
-  doc.write(PAGE(adapter.css));
-  doc.close();
+  doc.title = 'DMsEdge';
+  if (adapter.css) {
+    doc.head.innerHTML = '<meta charset="utf-8"><title>DMsEdge</title>';
+    doc.head.append(Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: adapter.css }));
+  }
+  doc.body.innerHTML = PAGE;
 
   const $ = id => doc.getElementById(id);
   let state = null;
@@ -97,6 +98,7 @@ export function mount(win, adapter) {
       await adapter.saveSounds(await input.files[0].text());
       loadSounds();
     });
+    if (!adapter.saveSounds) return sounds.length ? null : empty('No sounds yet. Run the Stream Deck import on the PC.');
     return el('div', { className: 'picker' },
       sounds.length ? 'Reload soundboard:' : 'No sounds yet. Choose your soundboard.json:', input);
   }
@@ -108,7 +110,7 @@ export function mount(win, adapter) {
     })));
     $('sounds').replaceChildren(
       ...sounds.filter(s => s.group === group).map(s => el('button', { textContent: s.name, onclick: () => play(s) })),
-      picker());
+      ...[picker()].filter(Boolean));
     renderQuick();
   }
   function loadSounds() {
@@ -116,7 +118,10 @@ export function mount(win, adapter) {
     renderSounds();
   }
   function changeVolume(step) {
-    guard(async () => toast(`Volume ${await adapter.sound({ op: 'volume', step })} %`));
+    guard(async () => {
+      const percent = await adapter.sound({ op: 'volume', step });
+      toast(percent === null || percent === undefined ? 'Volume changed' : `Volume ${percent} %`);
+    });
   }
 
   // --- Anzeige ---
@@ -158,9 +163,10 @@ export function mount(win, adapter) {
       conditionText(a) ? el('span', { className: 'cond', textContent: conditionText(a) }) : null);
   }
 
+  const OFFLINE = { statuses: [], party: [], scenes: [], combat: null };
   function renderOverview() {
     $('members').replaceChildren(...(state.party.length ? state.party.map(memberCard)
-      : [empty('No player has an assigned character.')]));
+      : [empty(state === OFFLINE ? 'Foundry is not connected. Sounds still work.' : 'No player has an assigned character.')]));
     const combat = state.combat?.started ? state.combat : null;
     const list = combat?.combatants ?? [];
     const at = list.findIndex(c => c.current);
@@ -251,15 +257,21 @@ export function mount(win, adapter) {
 
   loadSounds();
 
+  function render(next) {
+    state = next ?? OFFLINE;
+    $('status').textContent = next ? `Foundry: ${next.world}` : 'Foundry: not connected';
+    renderOverview();
+    renderCombat();
+    renderScenes();
+    renderConditions();
+  }
+  if (adapter.noFullscreen) $('full').remove();
+  render(null);
+
   return {
-    render(next) {
-      state = next;
-      $('status').textContent = `Foundry: ${state.world}`;
-      renderOverview();
-      renderCombat();
-      renderScenes();
-      renderConditions();
-    },
+    render,
+    reloadSounds: loadSounds,
+    setStatus(text) { $('status').textContent = text; },
     disconnected() {
       $('status').textContent = 'Foundry is reloading or was closed …';
       $('status').style.color = 'var(--accent)';

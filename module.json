@@ -2,7 +2,7 @@
   "id": "dmsedge",
   "title": "DMsEdge",
   "description": "DM screen in its own window, e.g. for the Corsair Xeneon Edge (GM only).",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "authors": [{ "name": "V3rotti" }],
   "compatibility": { "minimum": "13", "verified": "14" },
   "relationships": { "recommends": [{ "id": "syrinscape-control", "type": "module" }] },

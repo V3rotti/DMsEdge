@@ -1,0 +1,18 @@
+{
+  "author": "V3rotti",
+  "id": "com.v3rotti.dmsedge",
+  "name": "DMsEdge",
+  "description": "DM screen for Foundry VTT and Syrinscape",
+  "version": "0.4.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.47",
+  "min_framework_version": "1.0.0",
+  "os": [{ "platform": "windows" }],
+  "supported_devices": [{ "type": "dashboard_lcd", "features": ["sensor-screen"] }],
+  "interactive": true,
+  "permissions": [
+    { "type": "url", "domain": "127.0.0.1", "port": 47800 },
+    { "type": "url", "domain": "localhost", "port": 47800 },
+    { "type": "url", "domain": "forge-vtt.com", "port": 443 }
+  ]
+}

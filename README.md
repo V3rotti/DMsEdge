@@ -1,26 +1,40 @@
 # DMsEdge
 
-DM-Screen für Foundry VTT (dnd5e) in einem eigenen Fenster, gedacht für das Corsair Xeneon Edge.
-Gruppenkarten (inklusive Wildshape), Kampf, Zustände, Szenen und Syrinscape-Sounds. Kein lokaler Server nötig.
+DM-Screen für Foundry VTT (dnd5e) und Syrinscape, gedacht für das Corsair Xeneon Edge.
 
-## Installieren
+Zwei Arten, ihn zu nutzen:
+
+| | Foundry-Fenster | Helfer + Browser oder iCUE-Widget |
+|---|---|---|
+| Einrichtung | nur das Foundry-Modul | zusätzlich der Helfer auf dem PC |
+| Funktioniert ohne Foundry | nein | ja (Sounds) |
+
+## Foundry-Modul
 
 Manifest-URL:
 
     https://raw.githubusercontent.com/V3rotti/DMsEdge/main/module.json
 
-Für die Sounds muss zusätzlich das Modul "Syrinscape Controller" aktiv und eingerichtet sein.
+Als GM in den Token-Werkzeugen "Open DMsEdge" wählen. Für Sounds muss "Syrinscape Controller" aktiv sein.
 
-## Benutzen
+## Helfer
 
-1. Als GM in den Token-Werkzeugen links auf "Open DMsEdge" klicken (Popups für Foundry erlauben).
-2. Das Fenster auf den Zweitbildschirm ziehen und "Fullscreen" antippen.
-3. Im Reiter "Audio" einmal die eigene `soundboard.json` laden. Sie bleibt in diesem Browser gespeichert.
+Braucht Node.js 20 oder neuer. Im heruntergeladenen Repository:
 
-Das Fenster arbeitet nur, solange Foundry geöffnet ist.
+    powershell -ExecutionPolicy Bypass -File helper\install.ps1
 
-## soundboard.json
+Der Helfer wird nach `%LOCALAPPDATA%\DMsEdge\app` kopiert, startet unsichtbar mit Windows und zeigt
+unter http://127.0.0.1:47800/setup den Kopplungsschlüssel. Entfernen: `helper\uninstall.ps1`.
 
-    [{ "group": "Kampf", "name": "Bosskampf", "kind": "moods", "id": 123456 }]
+- Dashboard im Browser: http://127.0.0.1:47800
+- In Foundry in den Moduleinstellungen "Connect to the DMsEdge helper" einschalten und den Schlüssel eintragen.
+- Daten liegen in `%APPDATA%\DMsEdge` (`config.json`, `soundboard.json`, `helper.log`).
+- Sounds aus Stream-Deck-Profilen übernehmen: `node helper\import-streamdeck.mjs`
 
-`kind` ist `moods` oder `elements`.
+Ohne Foundry gehen die Befehle direkt an Syrinscape. Hörbar ist nur etwas, wenn ein Syrinscape-Player läuft.
+
+## iCUE-Widget (noch nicht in iCUE getestet)
+
+`widget/dist/dmsedge.icuewidget` in iCUE über "+" importieren und in den Widget-Einstellungen den
+Kopplungsschlüssel eintragen. Der Helfer muss laufen. Neu bauen: `node widget/build.mjs`, dann
+`npx icuewidget-cli package widget/dist/DMsEdge`.

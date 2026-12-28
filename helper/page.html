@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>DMsEdge</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"></head>
+<body><script type="module">
+import { mount } from '/scripts/ui.mjs';
+import { connectHelper } from '/scripts/client.mjs';
+connectHelper(window, mount, { url: `ws://${location.host}/ui` });
+</script></body></html>

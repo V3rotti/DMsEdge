@@ -1,2 +1,5 @@
 .playwright-mcp/
 *.log
+node_modules/
+package-lock.json
+widget/dist/*/

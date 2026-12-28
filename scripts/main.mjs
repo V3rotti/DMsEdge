@@ -1,6 +1,7 @@
 import { snapshot, commands } from './data.mjs';
 import { playSound, parseSoundboard } from './sound.mjs';
 import { mount } from './ui.mjs';
+import { createBridge } from './bridge.mjs';
 
 const ID = 'dmsedge';
 const OPEN_FLAG = 'dmsedge-open';
@@ -9,7 +10,25 @@ let view = null;
 let pending = null;
 let lastState = null;
 
+const bridge = createBridge({
+  settings: () => ({
+    enabled: game.user.isGM && game.settings.get(ID, 'helper'),
+    key: game.settings.get(ID, 'helperKey'),
+    port: 47800
+  }),
+  snapshot,
+  execute(op, args) {
+    if (op === 'sound') return playSound(args);
+    if (!Object.hasOwn(commands, op)) throw new Error('Unknown command');
+    return commands[op](args);
+  },
+  notify: text => ui.notifications.error(text)
+});
+
 Hooks.once('init', () => {
+  const reconnect = () => bridge.connect();
+  game.settings.register(ID, 'helper', { name: 'Connect to the DMsEdge helper', hint: 'Only on the GM PC that runs the helper (iCUE widget).', scope: 'client', config: true, type: Boolean, default: false, onChange: reconnect });
+  game.settings.register(ID, 'helperKey', { name: 'Pairing key', hint: 'Shown at http://127.0.0.1:47800/setup', scope: 'client', config: true, type: String, default: '', onChange: reconnect });
   game.settings.register(ID, 'soundboard', { scope: 'client', config: false, type: String, default: '[]' });
 });
 
@@ -30,6 +49,7 @@ Hooks.once('ready', () => {
     'createToken', 'updateToken', 'deleteToken', 'updateActorDelta', 'canvasReady', 'updateUser', 'deleteUser'];
   for (const name of events) Hooks.on(name, refresh);
   window.addEventListener('pagehide', () => view?.disconnected());
+  bridge.connect();
   // Nach F5 das noch offene Fenster wieder übernehmen.
   if (sessionStorage.getItem(OPEN_FLAG)) open({ restore: true });
 });
@@ -63,6 +83,7 @@ function open({ restore = false } = {}) {
 function refresh() {
   clearTimeout(pending);
   pending = setTimeout(() => {
+    bridge.push();
     if (!view || win.closed) return;
     const state = snapshot();
     const json = JSON.stringify(state);
