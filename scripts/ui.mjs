@@ -1,40 +1,40 @@
 // Oberfläche. Läuft im Kontext von Foundry und zeichnet in das Fenster "win".
 
-const PAGE = css => `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>DMsEdge</title>
+const PAGE = css => `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DMsEdge</title>
 <link rel="stylesheet" href="${css}"></head><body>
 <nav><strong>DMsEdge</strong>
-  <button data-tab="overview" class="on">Übersicht</button><button data-tab="combat">Kampf</button>
-  <button data-tab="sound">Audio</button><button data-tab="scenes">Szenen</button>
-  <span id="status"></span><button id="full">Vollbild</button></nav>
+  <button data-tab="overview" class="on">Overview</button><button data-tab="combat">Combat</button>
+  <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button>
+  <span id="status"></span><button id="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
     <div class="cards" id="members"></div>
     <div class="dock">
       <div class="tile turn">
-        <div><small id="turnRound">Kampf</small><strong id="turnNow">–</strong><span id="turnNext"></span></div>
-        <button id="quickNext" class="primary">Nächster Zug</button></div>
+        <div><small id="turnRound">Combat</small><strong id="turnNow">–</strong><span id="turnNext"></span></div>
+        <button id="quickNext" class="primary">Next turn</button></div>
       <div class="tile quick"><div id="quickSounds"></div>
-        <button data-sound="stopAll" class="danger">Alles stoppen</button>
-        <button data-sound="volDown">Leiser</button><button data-sound="volUp">Lauter</button></div>
-      <div class="tile scene"><small>Aktive Szene</small><strong id="activeScene">–</strong></div>
+        <button data-sound="stopAll" class="danger">Stop all</button>
+        <button data-sound="volDown">Quieter</button><button data-sound="volUp">Louder</button></div>
+      <div class="tile scene"><small>Active scene</small><strong id="activeScene">–</strong></div>
     </div>
   </section>
   <section id="sound">
     <div class="side" id="groups"></div><div class="grid" id="sounds"></div>
     <div class="side">
-      <button data-sound="stopAll" class="danger">Alles stoppen</button>
-      <button data-sound="volUp">Lauter</button><button data-sound="volDown">Leiser</button>
-      <button id="stopMode" aria-pressed="false">Einzeln stoppen</button></div>
+      <button data-sound="stopAll" class="danger">Stop all</button>
+      <button data-sound="volUp">Louder</button><button data-sound="volDown">Quieter</button>
+      <button id="stopMode" aria-pressed="false">Stop single</button></div>
   </section>
   <section id="combat">
     <div class="list" id="combatants"></div>
     <div class="side wide"><div id="round"></div>
-      <button id="startCombat">Kampf starten</button><button id="nextTurn" class="primary">Nächster Zug</button>
-      <button id="previousTurn">Zurück</button><button id="nextRound">Nächste Runde</button></div>
+      <button id="startCombat">Start combat</button><button id="nextTurn" class="primary">Next turn</button>
+      <button id="previousTurn">Previous</button><button id="nextRound">Next round</button></div>
   </section>
   <section id="scenes"><div class="grid" id="sceneList"></div></section>
 </main>
-<dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose">Fertig</button></header>
+<dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
 <div id="toast" role="alert"></div></body></html>`;
 
@@ -98,7 +98,7 @@ export function mount(win, adapter) {
       loadSounds();
     });
     return el('div', { className: 'picker' },
-      sounds.length ? 'Soundboard neu laden:' : 'Noch keine Sounds. Wähle deine soundboard.json aus:', input);
+      sounds.length ? 'Reload soundboard:' : 'No sounds yet. Choose your soundboard.json:', input);
   }
   function renderSounds() {
     const groups = [...new Set(sounds.map(s => s.group))];
@@ -115,12 +115,8 @@ export function mount(win, adapter) {
     guard(() => { sounds = adapter.sounds(); });
     renderSounds();
   }
-  function changeVolume(delta) {
-    const level = Math.max(0, Math.min(150, adapter.volume() + delta));
-    guard(async () => {
-      await adapter.sound({ op: 'volume', level });
-      toast(`Lautstärke ${level} %`);
-    });
+  function changeVolume(step) {
+    guard(async () => toast(`Volume ${await adapter.sound({ op: 'volume', step })} %`));
   }
 
   // --- Anzeige ---
@@ -135,7 +131,7 @@ export function mount(win, adapter) {
     if (a.img && !brokenImages.has(a.img)) {
       box.append(el('img', { src: a.img, alt: '', onload: () => initials.remove(), onerror: e => { brokenImages.add(a.img); e.target.remove(); } }));
     }
-    box.append(el('span', { className: 'ac' }, el('small', { textContent: 'RK' }), String(a.ac ?? '–')));
+    box.append(el('span', { className: 'ac' }, el('small', { textContent: 'AC' }), String(a.ac ?? '–')));
     return box;
   }
   const slotRow = s => el('span', { className: 'slot' }, `${s.level} `,
@@ -149,36 +145,36 @@ export function mount(win, adapter) {
       el('div', { className: 'head' }, portrait(a),
         el('div', { className: 'who' },
           el('span', { className: 'name', textContent: a.name }),
-          a.form ? el('span', { className: 'form', textContent: `Wildshape: ${a.form}` }) : el('span', { textContent: a.species ?? '' }),
+          a.form ? el('span', { className: 'form', textContent: `Wild Shape: ${a.form}` }) : el('span', { textContent: a.species ?? '' }),
           el('small', { textContent: a.classes ?? '' }),
           el('span', { className: `hp${pct <= 33 ? ' low' : ''}` }, a.hp ? `${a.hp.value}/${a.hp.max}` : '–',
             a.hp?.temp ? el('em', { textContent: ` +${a.hp.temp}` }) : null),
           el('div', { className: 'bar' }, fill))),
       el('div', { className: 'passives' },
-        stat('Wahrnehm.', a.passive), stat('Motiv', a.insight), stat('Nachforsch.', a.investigation)),
+        stat('Perception', a.passive), stat('Insight', a.insight), stat('Investig.', a.investigation)),
       el('div', { className: 'magic' },
-        a.spellDc ? el('span', { className: 'dc', textContent: `SG ${a.spellDc}` }) : null,
+        a.spellDc ? el('span', { className: 'dc', textContent: `DC ${a.spellDc}` }) : null,
         ...a.slots.map(slotRow)),
       conditionText(a) ? el('span', { className: 'cond', textContent: conditionText(a) }) : null);
   }
 
   function renderOverview() {
     $('members').replaceChildren(...(state.party.length ? state.party.map(memberCard)
-      : [empty('Keinem Spieler ist ein Charakter zugewiesen.')]));
+      : [empty('No player has an assigned character.')]));
     const combat = state.combat?.started ? state.combat : null;
     const list = combat?.combatants ?? [];
     const at = list.findIndex(c => c.current);
     const next = at < 0 ? null : [...list.slice(at + 1), ...list.slice(0, at + 1)].find(c => !c.defeated);
-    $('turnRound').textContent = combat ? `Runde ${combat.round}` : 'Kampf';
-    $('turnNow').textContent = list[at]?.name ?? 'Kein Kampf';
-    $('turnNext').textContent = next ? `Danach: ${next.name}` : '';
+    $('turnRound').textContent = combat ? `Round ${combat.round}` : 'Combat';
+    $('turnNow').textContent = list[at]?.name ?? 'No combat';
+    $('turnNext').textContent = next ? `Up next: ${next.name}` : '';
     $('quickNext').disabled = !combat;
     $('activeScene').textContent = state.scenes.find(s => s.active)?.name ?? '–';
   }
 
   function renderCombat() {
     const combat = state.combat;
-    $('round').textContent = combat?.started ? `Runde ${combat.round}` : '';
+    $('round').textContent = combat?.started ? `Round ${combat.round}` : '';
     for (const id of ['nextTurn', 'previousTurn', 'nextRound']) $(id).disabled = !combat?.started;
     $('startCombat').disabled = !combat || combat.started;
     $('combatants').replaceChildren(...(combat?.combatants.length
@@ -187,9 +183,9 @@ export function mount(win, adapter) {
         onclick: () => c.uuid && openConditions(c.uuid)
       },
         el('span', { className: 'init', textContent: c.initiative ?? '–' }),
-        el('span', { className: 'name' }, c.name, el('small', { textContent: [c.hidden && 'versteckt', conditionText(c)].filter(Boolean).join(' · ') })),
-        stat('TP', hpText(c.hp)), stat('RK', c.ac)))
-      : [empty('Kein Kampf aktiv.')]));
+        el('span', { className: 'name' }, c.name, el('small', { textContent: [c.hidden && 'hidden', conditionText(c)].filter(Boolean).join(' · ') })),
+        stat('HP', hpText(c.hp)), stat('AC', c.ac)))
+      : [empty('No active combat.')]));
     scrollToTurn();
   }
   // Nur beim Zugwechsel scrollen, sonst springt die Liste beim Blättern zurück.
@@ -203,7 +199,7 @@ export function mount(win, adapter) {
 
   function renderScenes() {
     $('sceneList').replaceChildren(...(state.scenes.length ? state.scenes.map(sc => el('button', {
-      textContent: sc.id === armedScene ? `Aktivieren? ${sc.name}` : sc.name,
+      textContent: sc.id === armedScene ? `Activate? ${sc.name}` : sc.name,
       className: sc.active ? 'on' : '',
       // Zweimal tippen, damit die Spieler nicht versehentlich die Szene wechseln.
       onclick: () => {
@@ -214,7 +210,7 @@ export function mount(win, adapter) {
         else armTimer = setTimeout(() => { armedScene = null; renderScenes(); }, 3000);
         renderScenes();
       }
-    })) : [empty('Keine Szenen.')]));
+    })) : [empty('No scenes.')]));
   }
 
   function openConditions(uuid) {
@@ -243,8 +239,8 @@ export function mount(win, adapter) {
   });
   const soundActions = {
     stopAll: () => guard(() => adapter.sound({ op: 'stopAll' })),
-    volUp: () => changeVolume(10),
-    volDown: () => changeVolume(-10)
+    volUp: () => changeVolume(0.05),
+    volDown: () => changeVolume(-0.05)
   };
   doc.querySelectorAll('[data-sound]').forEach(b => b.onclick = soundActions[b.dataset.sound]);
   $('stopMode').onclick = () => { stopMode = !stopMode; $('stopMode').setAttribute('aria-pressed', stopMode); };
@@ -265,7 +261,7 @@ export function mount(win, adapter) {
       renderConditions();
     },
     disconnected() {
-      $('status').textContent = 'Foundry wird neu geladen oder wurde geschlossen …';
+      $('status').textContent = 'Foundry is reloading or was closed …';
       $('status').style.color = 'var(--accent)';
     }
   };

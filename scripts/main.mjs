@@ -11,13 +11,12 @@ let lastState = null;
 
 Hooks.once('init', () => {
   game.settings.register(ID, 'soundboard', { scope: 'client', config: false, type: String, default: '[]' });
-  game.settings.register(ID, 'volume', { scope: 'client', config: false, type: Number, default: 100 });
 });
 
 Hooks.on('getSceneControlButtons', controls => {
   if (!game.user.isGM) return;
   controls.tokens.tools.dmsedge = {
-    name: 'dmsedge', title: 'DMsEdge öffnen', icon: 'fa-solid fa-table-columns',
+    name: 'dmsedge', title: 'Open DMsEdge', icon: 'fa-solid fa-table-columns',
     order: 100, button: true, onChange: () => open()
   };
 });
@@ -39,7 +38,7 @@ function open({ restore = false } = {}) {
   if (view && win && !win.closed) return win.focus();
   win = window.open('', 'dmsedge', 'popup,width=1707,height=520');
   if (!win) {
-    const text = restore ? 'DMsEdge bitte über die Schaltfläche neu öffnen.' : 'DMsEdge: Bitte Popups für diese Seite erlauben.';
+    const text = restore ? 'DMsEdge: please reopen it with the button.' : 'DMsEdge: please allow pop-ups for this page.';
     return ui.notifications.warn(text);
   }
   sessionStorage.setItem(OPEN_FLAG, '1');
@@ -47,11 +46,7 @@ function open({ restore = false } = {}) {
     css: new URL('../style.css', import.meta.url).href,
     sounds: () => parseSoundboard(game.settings.get(ID, 'soundboard')),
     saveSounds: text => game.settings.set(ID, 'soundboard', JSON.stringify(parseSoundboard(text))),
-    volume: () => game.settings.get(ID, 'volume'),
-    async sound(cmd) {
-      await playSound(cmd);
-      if (cmd.op === 'volume') await game.settings.set(ID, 'volume', cmd.level);
-    },
+    sound: playSound,
     command: (op, args) => commands[op](args)
   });
   lastState = null;

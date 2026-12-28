@@ -27,8 +27,8 @@ const game = window.game = {
   modules: { get: () => (game.mod ??= {}) },
   settings: {
     register: (_, k, d) => stored[k] ??= localStorage.getItem('h-' + k) ?? d.default,
-    get: (_, k) => k === 'volume' ? Number(stored[k]) : stored[k],
-    set: (_, k, v) => { stored[k] = v; localStorage.setItem('h-' + k, v); }
+    get: (m, k) => m === 'syrinscape-control' ? (k === 'ownVolume' ? true : (stored.fork ??= 0.5)) : stored[k],
+    set: (m, k, v) => { if (m === 'syrinscape-control') return void (stored.fork = v); stored[k] = v; localStorage.setItem('h-' + k, v); }
   }
 };
 window.CONFIG = { statusEffects: { prone: { id: 'prone', name: 'Liegend' } } };

@@ -13,8 +13,8 @@ Für die Sounds muss zusätzlich das Modul "Syrinscape Controller" aktiv und ein
 
 ## Benutzen
 
-1. Als GM in den Token-Werkzeugen links auf "DMsEdge öffnen" klicken (Popups für Foundry erlauben).
-2. Das Fenster auf den Zweitbildschirm ziehen und "Vollbild" antippen.
+1. Als GM in den Token-Werkzeugen links auf "Open DMsEdge" klicken (Popups für Foundry erlauben).
+2. Das Fenster auf den Zweitbildschirm ziehen und "Fullscreen" antippen.
 3. Im Reiter "Audio" einmal die eigene `soundboard.json` laden. Sie bleibt in diesem Browser gespeichert.
 
 Das Fenster arbeitet nur, solange Foundry geöffnet ist.

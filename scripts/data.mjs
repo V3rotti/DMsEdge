@@ -84,7 +84,7 @@ export function snapshot() {
 }
 
 function activeCombat() {
-  if (!game.combat) throw new Error('Kein Kampf aktiv');
+  if (!game.combat) throw new Error('No active combat');
   return game.combat;
 }
 
@@ -95,12 +95,12 @@ export const commands = {
   startCombat: () => activeCombat().startCombat(),
   async toggleCondition({ uuid, statusId }) {
     const actor = await fromUuid(uuid);
-    if (!actor?.toggleStatusEffect) throw new Error('Ziel nicht gefunden');
+    if (!actor?.toggleStatusEffect) throw new Error('Target not found');
     await actor.toggleStatusEffect(statusId);
   },
   async activateScene({ id }) {
     const scene = game.scenes.get(id);
-    if (!scene) throw new Error('Szene nicht gefunden');
+    if (!scene) throw new Error('Scene not found');
     await scene.activate();
   }
 };
