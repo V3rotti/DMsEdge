@@ -33,6 +33,7 @@ function fakeDiscord(path) {
         else if (msg.cmd === 'GET_VOICE_SETTINGS') reply({ mute, deaf: false });
         else if (msg.cmd === 'GET_SELECTED_VOICE_CHANNEL') reply(channel);
         else if (msg.cmd === 'SELECT_VOICE_CHANNEL') { channel = msg.args.channel_id && { id: msg.args.channel_id, name: 'Voice' }; reply(channel); }
+        else if (msg.cmd === 'GET_CHANNEL') reply({ guild_id: '77' });
         else reply({});
       }
     });
@@ -52,8 +53,9 @@ test('discord: refresh, mute, channels, app closed', async () => {
   const path = `\\\\?\\pipe\\dmsedge-test-${process.pid}`;
   const fake = await fakeDiscord(path);
   let store = { clientId: '1', access: 'old', refresh: 'r' };
+  const links = [];
   const discord = createDiscord({
-    load: () => store, save: v => { store = v; }, pipes: [path], retry: 50,
+    load: () => store, save: v => { store = v; }, pipes: [path], retry: 50, openUrl: url => links.push(url),
     fetch: async () => ({ ok: true, json: async () => ({ access_token: 'new', refresh_token: 'r2' }) })
   });
   discord.start();
@@ -72,6 +74,10 @@ test('discord: refresh, mute, channels, app closed', async () => {
   assert.equal(discord.state().voice, null);
   await discord.run('open', { id: '8' });
   assert.equal(fake.seen.at(-1).cmd, 'SELECT_TEXT_CHANNEL');
+
+  await discord.run('pin', { id: '7', name: 'forum', guild: 'G', type: 15 });
+  await discord.run('open', { id: '7' });
+  assert.deepEqual(links, ['discord://-/channels/77/7']);
 
   fake.close();
   await until(() => discord.state().status === 'offline');

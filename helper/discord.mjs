@@ -2,14 +2,18 @@
 // Die Verbindung bleibt offen: Discord verwirft Stummschaltungen, sobald die steuernde App trennt.
 import net from 'node:net';
 import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
 
 const PIPES = Array.from({ length: 10 }, (_, i) => `\\\\?\\pipe\\discord-ipc-${i}`);
 const REDIRECT = 'http://127.0.0.1';
 // Text, Sprache, Ankündigungen, Bühne, Forum
 const CHANNEL_TYPES = [0, 2, 5, 13, 15];
 const VOICE_TYPES = [2, 13];
+// Foren lehnt SELECT_TEXT_CHANNEL ab, sie werden über einen Discord-Link geöffnet.
+const FORUM = 15;
+const openLink = url => execFile('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
 
-export function createDiscord({ load, save, pipes = PIPES, fetch: http = globalThis.fetch, log = () => {}, retry = 5000 }) {
+export function createDiscord({ load, save, pipes = PIPES, fetch: http = globalThis.fetch, log = () => {}, retry = 5000, openUrl = openLink }) {
   let sock = null;
   let timer;
   let stopped = false;
@@ -153,6 +157,11 @@ export function createDiscord({ load, save, pipes = PIPES, fetch: http = globalT
     async open({ id }) {
       const target = (load().channels ?? []).find(c => c.id === id);
       if (!target) throw new Error('Unknown channel');
+      if (target.type === FORUM) {
+        const { guild_id: guild } = await rpc('GET_CHANNEL', { channel_id: id });
+        if (![guild, id].every(part => /^\d+$/.test(part))) throw new Error('Unknown channel');
+        return void openUrl(`discord://-/channels/${guild}/${id}`);
+      }
       if (!VOICE_TYPES.includes(target.type)) return void await rpc('SELECT_TEXT_CHANNEL', { channel_id: id });
       // Nochmal auf den aktuellen Sprachkanal tippen verlässt ihn.
       await rpc('SELECT_VOICE_CHANNEL', { channel_id: channel?.id === id ? null : id, force: true });
