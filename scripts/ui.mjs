@@ -3,12 +3,11 @@
 const PAGE = `<nav><strong>DMsEdge</strong>
   <button data-tab="overview" class="on">Overview</button><button data-tab="combat">Combat</button>
   <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button><button data-tab="exalted">Exalted</button><button data-tab="discord" data-dc>Discord</button>
-  <span id="status"></span><button id="dcMute" data-dc>Mute</button><button id="dcDeaf" data-dc>Deafen</button><button id="full">Fullscreen</button></nav>
+  <span id="status"></span><button id="dcMute" data-dc></button><button id="dcDeaf" data-dc></button><button id="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
     <div class="side discord-quick" data-dc>
-      <button id="qMute">Mute</button><button id="qDeaf">Deafen</button>
-      <div id="qChannels"></div></div>
+      <button id="qMute"></button><button id="qDeaf"></button></div>
     <div class="overview-main">
     <div class="cards" id="members"></div>
     <div class="dock">
@@ -51,6 +50,13 @@ const PAGE = `<nav><strong>DMsEdge</strong>
 <dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
 <div id="toast" role="alert"></div>`;
+
+// Mikrofon und Kopfhörer wie in Discord, durchgestrichen wenn aus.
+const ICONS = {
+  mute: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
+  deaf: '<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M4 14h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 2 2 0 0 1-2-2zM20 14h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2 2 2 0 0 0 2-2z"/>'
+};
+const icon = (name, off) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}${off ? '<path d="M3 3l18 18"/>' : ''}</svg>`;
 
 export function mount(win, adapter) {
   const doc = win.document;
@@ -329,11 +335,14 @@ export function mount(win, adapter) {
     if (!adapter.discord) return;
     dc = next;
     const ok = dc?.status === 'ok';
-    for (const [id, on, label, active] of [['dcMute', dc?.mute, 'Mute', 'Muted'], ['dcDeaf', dc?.deaf, 'Deafen', 'Deafened'],
-      ['qMute', dc?.mute, 'Mute', 'Muted'], ['qDeaf', dc?.deaf, 'Deafen', 'Deafened']]) {
+    for (const [id, name, on, label, active] of [['dcMute', 'mute', dc?.mute, 'Mute', 'Unmute'], ['qMute', 'mute', dc?.mute, 'Mute', 'Unmute'],
+      ['dcDeaf', 'deaf', dc?.deaf, 'Deafen', 'Undeafen'], ['qDeaf', 'deaf', dc?.deaf, 'Deafen', 'Undeafen']]) {
+      const off = ok && on;
       $(id).disabled = !ok;
-      $(id).textContent = ok && on ? active : label;
-      $(id).className = ok && on ? 'danger' : '';
+      $(id).innerHTML = icon(name, off);
+      $(id).title = off ? active : label;
+      $(id).setAttribute('aria-label', off ? active : label);
+      $(id).className = off ? 'danger' : '';
     }
     if (!ok) dcEditing = false;
     $('dcVoice').textContent = ok ? (dc.voice ? `In voice: ${dc.voice.name}` : 'Not in a voice channel')
@@ -347,13 +356,6 @@ export function mount(win, adapter) {
       textContent: g.name, className: g.id === dcGuild?.id ? 'on' : '', onclick: () => showGuild(g)
     })) : []));
     const pinned = dc?.channels ?? [];
-    const channelButton = c => el('button', {
-      textContent: dcLabel(c), className: dc?.voice?.id === c.id ? 'on' : '', disabled: !ok,
-      onclick: () => discord('open', { id: c.id })
-    });
-    // Sprachkanäle zuerst, sie werden am häufigsten gebraucht.
-    $('qChannels').replaceChildren(...[...pinned].sort((a, b) => VOICE_TYPES.includes(b.type) - VOICE_TYPES.includes(a.type))
-      .map(channelButton));
     $('dcChannels').replaceChildren(...(dcEditing
       ? dcList.map(c => el('button', {
         textContent: dcLabel(c), className: pinned.some(p => p.id === c.id) ? 'on' : '',
