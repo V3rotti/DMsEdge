@@ -56,6 +56,18 @@ window.exaltedModule = location.search.includes('noexalted') ? undefined : { act
 } };
 window.CONFIG = { statusEffects: Object.fromEntries(Array.from({ length: 60 }, (_, i) => i ? [`s${i}`, { id: `s${i}`, name: `Condition number ${i}`, img: '../widget/resources/icon.svg' }] : ['prone', { id: 'prone', name: 'Liegend', img: '../widget/resources/icon.svg' }])) };
 window.canvas = { scene };
+// Zustände am Testcharakter samt Regelseite und auslösendem Effekt.
+base.statuses = new Set(['prone', 's1']);
+base.effects = [{ name: 'Hold Person', statuses: new Set(['s1']), description: '<p>The target is held.</p>' }];
+base.toggleStatusEffect = async (id, { active } = {}) => {
+  log(`toggle ${id} ${active}`);
+  base.statuses[active ?? !base.statuses.has(id) ? 'add' : 'delete'](id);
+  Hooks.call('updateActor');
+};
+CONFIG.statusEffects.prone.reference = 'Rules.prone';
+window.fromUuid = async uuid => uuid === 'Rules.prone'
+  ? { text: { content: '<p>You can only crawl.</p><ul><li>Disadvantage on attacks.</li></ul>' } }
+  : [base, stale, bear].find(a => a.uuid === uuid);
 window.ui = { notifications: { warn: log } };
 window.syrinscapeControl = { storage: { playingMoods: [5], soundData: { get: key => key === 'm:5' ? { name: 'Test Mood' } : undefined } }, utils: Object.fromEntries(['playMood', 'stopMood', 'playElement', 'stopElement', 'stopAll', 'setVolume']
   .map(n => [n, async (...a) => (log(n + ' ' + JSON.stringify(a)), true)])) };

@@ -19,7 +19,7 @@ const FILES = {
   '/scripts/ui.mjs': ['scripts/ui.mjs', 'text/javascript'],
   '/scripts/client.mjs': ['scripts/client.mjs', 'text/javascript']
 };
-const FOUNDRY_OPS = ['nextTurn', 'previousTurn', 'nextRound', 'startCombat', 'toggleCondition', 'activateScene',
+const FOUNDRY_OPS = ['nextTurn', 'previousTurn', 'nextRound', 'startCombat', 'toggleCondition', 'conditionInfo', 'removeCondition', 'activateScene',
   'exaltedShow', 'exaltedStop', 'slideshowPlay', 'slideshowPause', 'slideshowResume', 'slideshowNext',
   'slideshowPrevious', 'slideshowStop', 'sequenceNext', 'sequencePrevious', 'sequenceStop'];
 

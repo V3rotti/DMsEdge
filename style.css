@@ -63,6 +63,14 @@ section.on { display: flex; }
 .dc { border: 1px solid var(--accent); border-radius: 8px; padding: 0 8px; }
 .slot b { color: var(--accent); letter-spacing: 2px; }
 .cond { color: #e8a0ff; }
+.card .cond { display: flex; flex-wrap: wrap; gap: 8px; }
+.condIcon { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; min-height: 56px; padding: 0 4px; border: 1px solid var(--line); border-radius: 10px; }
+.condIcon img.status { width: 48px; height: 48px; }
+#effect { width: min(900px, 92vw); }
+#effect header strong { display: flex; align-items: center; gap: 12px; font-size: 28px; }
+#fxSource { color: var(--accent); }
+#fxSource:empty { display: none; }
+#fxText { overflow-y: auto; min-height: 0; white-space: pre-line; line-height: 1.4; }
 .dock { display: flex; gap: 10px; height: 176px; flex-shrink: 0; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
 .turn { display: flex; gap: 12px; flex: 2; }
@@ -109,6 +117,8 @@ img.status { width: 32px; height: 32px; flex-shrink: 0; padding: 3px; border-rad
   .card .ac small { display: none; }
   .magic { gap: 0 10px; font-size: 18px; }
   .slot b { letter-spacing: 0; }
+  .condIcon { min-width: 40px; min-height: 40px; }
+  .condIcon img.status { width: 32px; height: 32px; }
   .head { gap: 10px; }
   .card .who > .name { font-size: 22px; }
   .card .hp { font-size: 26px; }

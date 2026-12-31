@@ -79,11 +79,63 @@ export function party() {
   return [...new Set(assigned)].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function snapshot() {
-  const combat = game.combat;
-  const statuses = Array.isArray(CONFIG.statusEffects)
+function statusList() {
+  return Array.isArray(CONFIG.statusEffects)
     ? CONFIG.statusEffects.map(s => [s.id, s])
     : Object.entries(CONFIG.statusEffects);
+}
+
+// Beschreibungen sind HTML mit Foundry-Verweisen; das Dashboard zeigt reinen Text.
+async function plainText(html, relativeTo) {
+  if (!html) return '';
+  const editor = globalThis.foundry?.applications?.ux?.TextEditor?.implementation ?? globalThis.TextEditor;
+  const rich = editor?.enrichHTML ? await editor.enrichHTML(html, { relativeTo }) : html;
+  // DOMParser führt nichts aus. Absätze bekommen vorher ihren Umbruch.
+  const marked = rich.replace(/<\/(p|li|h\d|tr|div)>|<br\s*\/?>/gi, '$&\n').replace(/<li[^>]*>/gi, '$&• ');
+  return new DOMParser().parseFromString(marked, 'text/html').body.textContent
+    .replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+}
+
+async function findTarget(uuid) {
+  const actor = await fromUuid(uuid);
+  if (!actor?.toggleStatusEffect) throw new Error('Target not found');
+  return actor;
+}
+
+async function conditionInfo({ uuid, statusId }) {
+  const actor = await findTarget(uuid);
+  const status = statusList().map(([id, s]) => ({ ...s, id: s.id ?? id })).find(s => s.id === statusId);
+  const name = game.i18n.localize(status?.name ?? status?.label ?? statusId);
+  const effects = [...(actor.appliedEffects ?? actor.effects ?? [])].filter(e => e.statuses?.has(statusId));
+  // Zuerst der Regeltext des Systems, sonst die Beschreibung des Status.
+  const reference = status?.reference ?? CONFIG.DND5E?.conditionTypes?.[statusId]?.reference
+    ?? CONFIG.DND5E?.statusEffects?.[statusId]?.reference;
+  const page = reference ? await fromUuid(reference) : null;
+  const rules = await plainText(page?.text?.content ?? (status?.description && game.i18n.localize(status.description)), page);
+  // Dazu, was die Effekte selbst beschreiben, etwa der auslösende Zauber.
+  const parts = [rules];
+  const sources = [];
+  for (const effect of effects) {
+    if (effect.name !== name) sources.push(effect.name);
+    const text = await plainText(effect.description, effect);
+    if (text && !parts.includes(text)) parts.push(effect.name === name ? text : `${effect.name}: ${text}`);
+  }
+  return { name, sources, text: parts.filter(Boolean).join('\n\n') };
+}
+
+async function removeCondition({ uuid, statusId }) {
+  const actor = await findTarget(uuid);
+  // Erschöpfung ist in dnd5e eine Stufe am Charakter, nicht nur ein Effekt.
+  if (statusId === 'exhaustion' && actor.system?.attributes?.exhaustion) {
+    await actor.update({ 'system.attributes.exhaustion': 0 });
+  } else {
+    await actor.toggleStatusEffect(statusId, { active: false });
+  }
+  if (actor.statuses?.has(statusId)) throw new Error('Still active through another effect. Remove it in Foundry.');
+}
+
+export function snapshot() {
+  const combat = game.combat;
   return {
     world: game.world.title,
     combat: combat && {
@@ -100,7 +152,7 @@ export function snapshot() {
       }))
     },
     party: party().map(memberData),
-    statuses: statuses.map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id), img: statusIcon(s.img ?? s.icon) })),
+    statuses: statusList().map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id), img: statusIcon(s.img ?? s.icon) })),
     scenes: game.scenes.contents
       .map(s => ({ id: s.id, name: s.name, active: s.active, thumb: image(s.thumb), folder: s.folder?.id ?? null, sort: s.sort }))
       .sort((a, b) => a.name.localeCompare(b.name)),
@@ -123,10 +175,10 @@ export const commands = {
   nextRound: () => activeCombat().nextRound(),
   startCombat: () => activeCombat().startCombat(),
   async toggleCondition({ uuid, statusId }) {
-    const actor = await fromUuid(uuid);
-    if (!actor?.toggleStatusEffect) throw new Error('Target not found');
-    await actor.toggleStatusEffect(statusId);
+    await (await findTarget(uuid)).toggleStatusEffect(statusId);
   },
+  conditionInfo,
+  removeCondition,
   async activateScene({ id }) {
     const scene = game.scenes.get(id);
     if (!scene) throw new Error('Scene not found');

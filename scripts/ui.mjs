@@ -43,6 +43,8 @@ const PAGE = `<nav><strong>DMsEdge</strong>
     <div class="side wide" id="esControls"></div>
   </section>
 </main>
+<dialog id="effect"><header><strong id="fxTitle"></strong><button id="fxClose" data-icon="check">Done</button></header>
+  <small id="fxSource"></small><div id="fxText"></div></dialog>
 <dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose" data-icon="check">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
 <div id="toast" role="alert"></div>`;
@@ -87,7 +89,7 @@ export function mount(win, adapter) {
 
   function toast(text) {
     // Ein offener Dialog liegt über allem, die Meldung muss dann in ihm stehen.
-    ($('conditions').open ? $('conditions') : doc.body).append($('toast'));
+    (doc.querySelector('dialog[open]') ?? doc.body).append($('toast'));
     $('toast').textContent = text;
     $('toast').classList.add('on');
     clearTimeout(toastTimer);
@@ -192,6 +194,44 @@ export function mount(win, adapter) {
   const slotRow = s => el('span', { className: 'slot' }, `${s.level} `,
     el('b', { textContent: '●'.repeat(Math.max(0, Math.min(s.value, s.max))) + '○'.repeat(Math.max(0, s.max - s.value)) }));
 
+  // Einmal antippen zeigt den Zustand, zweimal entfernt ihn.
+  const DOUBLE_TAP = 400;
+  let tap = null;
+  function tapCondition(uuid, status) {
+    const key = `${uuid} ${status.id}`;
+    // Der Zeitgeber des eigenen Fensters: das Foundry-Hauptfenster wird verdeckt gebremst.
+    win.clearTimeout(tap?.timer);
+    if (tap?.key === key) {
+      tap = null;
+      return guard(async () => {
+        await adapter.command('removeCondition', { uuid, statusId: status.id });
+        toast(`${status.name} removed`);
+      });
+    }
+    tap = { key, timer: win.setTimeout(() => { tap = null; showCondition(uuid, status); }, DOUBLE_TAP) };
+  }
+  function showCondition(uuid, status) {
+    guard(async () => {
+      const info = await adapter.command('conditionInfo', { uuid, statusId: status.id });
+      $('fxTitle').replaceChildren(...[statusImage(status), info.name].filter(Boolean));
+      $('fxSource').textContent = info.sources.length ? `From: ${info.sources.join(', ')}` : '';
+      $('fxText').textContent = info.text || 'No description in Foundry.';
+      $('effect').showModal();
+      $('fxText').scrollTop = 0;
+    });
+  }
+  const statusImage = st => st.img && !brokenImages.has(st.img)
+    ? el('img', { className: 'status', src: st.img, alt: '', onerror: e => { brokenImages.add(st.img); e.target.replaceWith(st.name); } })
+    : null;
+  function conditionIcons(a) {
+    const active = (a.conditions ?? []).map(id => state.statuses.find(s => s.id === id)).filter(Boolean);
+    if (!active.length) return null;
+    return el('span', { className: 'cond' }, ...active.map(st => el('span', {
+      className: 'condIcon', title: st.name,
+      onclick: e => { e.stopPropagation(); tapCondition(a.uuid, st); }
+    }, statusImage(st) ?? st.name)));
+  }
+
   function memberCard(a) {
     const pct = a.hp?.max ? Math.max(0, Math.min(100, a.hp.value / a.hp.max * 100)) : 0;
     const fill = el('i', { className: pct <= 33 ? 'low' : '' });
@@ -210,7 +250,7 @@ export function mount(win, adapter) {
       el('div', { className: 'magic' },
         a.spellDc ? el('span', { className: 'dc', textContent: `DC ${a.spellDc}` }) : null,
         ...a.slots.map(slotRow)),
-      conditionText(a) ? el('span', { className: 'cond', textContent: conditionText(a) }) : null);
+      conditionIcons(a));
   }
 
   const OFFLINE = { statuses: [], party: [], scenes: [], combat: null };
@@ -423,11 +463,14 @@ export function mount(win, adapter) {
   for (const op of ['startCombat', 'nextTurn', 'previousTurn', 'nextRound']) $(op).onclick = () => command(op);
   $('quickNext').onclick = () => command('nextTurn');
   $('condClose').onclick = () => $('conditions').close();
-  // Antippen neben dem Fenster schließt es.
-  $('conditions').onclick = e => {
-    const box = $('conditions').getBoundingClientRect();
-    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) $('conditions').close();
-  };
+  $('fxClose').onclick = () => $('effect').close();
+  // Antippen neben einem Fenster schließt es.
+  for (const dialog of [$('conditions'), $('effect')]) {
+    dialog.onclick = e => {
+      const box = dialog.getBoundingClientRect();
+      if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) dialog.close();
+    };
+  }
   $('full').onclick = () => doc.documentElement.requestFullscreen();
 
   loadSounds();
