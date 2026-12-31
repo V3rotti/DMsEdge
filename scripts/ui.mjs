@@ -4,7 +4,7 @@ import { icon, soundIcon, groupIcon } from './icons.mjs';
 const PAGE = `<nav><strong>DMsEdge</strong>
   <button data-tab="overview" data-icon="overview" class="on">Overview</button><button data-tab="combat" data-icon="combat">Combat</button>
   <button data-tab="sound" data-icon="audio">Audio</button><button data-tab="scenes" data-icon="scenes">Scenes</button><button data-tab="exalted" data-icon="exalted">Exalted</button>
-  <span id="status"></span><button id="full" data-icon="full">Fullscreen</button></nav>
+  <span id="status"></span><button id="pageNext" data-icon="forward" title="Next iCUE page" aria-label="Next iCUE page"></button><button id="full" data-icon="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
     <div class="side discord-quick" data-dc>
@@ -586,6 +586,8 @@ export function mount(win, adapter) {
     renderConditions();
   }
   if (adapter.noFullscreen) $('full').remove();
+  if (adapter.nextPage) $('pageNext').onclick = () => guard(() => adapter.nextPage());
+  else $('pageNext').remove();
   render(null);
 
   return {

@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { loadConfig, readJson, writeJson, dataDir } from './config.mjs';
 import { createDiscord } from './discord.mjs';
+import { pressHotkey, prepareKeys, stopKeys } from './keys.mjs';
 import * as syrinscape from './syrinscape.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -35,7 +36,7 @@ export function foundryOriginAllowed(origin, extra = []) {
   }
 }
 
-export function createServer({ config = loadConfig(), sounds = () => readJson('soundboard.json', []), dryRun = false, log = console.log, timeout = 8000, discord = null } = {}) {
+export function createServer({ config = loadConfig(), sounds = () => readJson('soundboard.json', []), dryRun = false, log = console.log, timeout = 8000, discord = null, press = pressHotkey } = {}) {
   let bridge = null;
   let state = null;
   let nextId = 1;
@@ -56,7 +57,8 @@ export function createServer({ config = loadConfig(), sounds = () => readJson('s
       return send('text/html', `<!doctype html><meta charset="utf-8"><title>DMsEdge setup</title>
 <body style="font:20px sans-serif;padding:2em"><h1>DMsEdge</h1>
 <p>Pairing key for the Foundry module and the iCUE widget:</p>
-<p><code style="font-size:32px;user-select:all">${config.pairingKey}</code></p></body>`);
+<p><code style="font-size:32px;user-select:all">${config.pairingKey}</code></p>
+<p>Hotkey for the next dashboard page, to be set in iCUE: <b>${config.pageHotkey}</b></p></body>`);
     }
     if (!Object.hasOwn(FILES, url)) return res.writeHead(404).end();
     const [file, type] = FILES[url];
@@ -116,6 +118,7 @@ export function createServer({ config = loadConfig(), sounds = () => readJson('s
   discord?.onChange(() => uis.forEach(ws => sendTo(ws, discordMsg())));
 
   async function run(msg) {
+    if (msg.type === 'page') return dryRun ? null : press(config.pageHotkey);
     if (msg.type === 'discord' && discord) return discord.run(msg.op, msg.args || {});
     if (msg.type === 'command' && FOUNDRY_OPS.includes(msg.op)) return askFoundry(msg.op, msg.args || {});
     if (msg.type !== 'sound') throw new Error('Unknown request');
@@ -167,6 +170,7 @@ export function createServer({ config = loadConfig(), sounds = () => readJson('s
 
   server.stop = () => {
     discord?.stop();
+    stopKeys();
     wss.clients.forEach(ws => ws.terminate());
     server.closeAllConnections();
     server.close();
@@ -196,5 +200,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   server.listen(config.port, '127.0.0.1', () => {
     log(`Helfer läuft auf http://127.0.0.1:${config.port}${dryRun ? ' (Testlauf)' : ''}`);
     discord?.start();
+    if (!dryRun) prepareKeys();
   });
 }

@@ -22,7 +22,9 @@ export function connectHelper(win, mount, { url, key, ...options }) {
     sounds: () => sounds,
     sound: cmd => request({ type: 'sound', cmd }),
     command: (op, args) => request({ type: 'command', op, args }),
-    discord: (op, args) => request({ type: 'discord', op, args })
+    discord: (op, args) => request({ type: 'discord', op, args }),
+    // Nur das Widget liegt auf einer iCUE-Seite.
+    nextPage: options.noFullscreen ? () => request({ type: 'page' }) : undefined
   });
 
   function connect() {
