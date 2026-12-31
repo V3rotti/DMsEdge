@@ -200,7 +200,7 @@ export function mount(win, adapter) {
       el('div', { className: 'head' }, portrait(a),
         el('div', { className: 'who' },
           el('span', { className: 'name', textContent: a.name }),
-          a.form ? el('span', { className: 'form', textContent: `Wild Shape: ${a.form}` }) : el('span', { textContent: a.species ?? '' }),
+          a.form ? el('span', { className: 'form', textContent: `🐾 ${a.form}`, title: 'Wild Shape' }) : el('span', { textContent: a.species ?? '' }),
           el('small', { textContent: a.classes ?? '' }),
           el('span', { className: `hp${pct <= 33 ? ' low' : ''}` }, a.hp ? `${a.hp.value}/${a.hp.max}` : '–',
             a.hp?.temp ? el('em', { textContent: ` +${a.hp.temp}` }) : null),

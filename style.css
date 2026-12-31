@@ -44,19 +44,22 @@ section.on { display: flex; }
 .card:active { transform: none; }
 .head { display: flex; gap: 14px; }
 .who { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.who > span, .who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
-.card .name { font-size: 28px; font-weight: 600; line-height: 1.15; }
-.who > span.name, .who small { white-space: normal; overflow-wrap: anywhere; }
+/* Jede Zeile hat eine feste Höhe, damit die Werte auf allen Karten auf gleicher Höhe stehen. */
+.who > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; line-height: 1.3; height: 1.3em; }
+.card .who > .name, .card .who > small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; overflow-wrap: anywhere; flex-shrink: 0; }
+.card .who > .name { font-size: 28px; font-weight: 600; line-height: 1.15; height: 2.3em; }
+.card .who > small { line-height: 1.3; height: 2.6em; }
 .card .hp { font-size: 36px; font-weight: 700; color: var(--good); }
 .card .hp.low { color: #e8675c; }
 .hp em { font-style: normal; color: #7fc4ff; }
-.portrait { position: relative; width: 124px; height: 168px; flex-shrink: 0; background: #262b37; border-radius: 12px; }
+.portrait { position: relative; width: 124px; min-height: 168px; flex-shrink: 0; background: #262b37; border-radius: 12px; }
 .portrait img, .initials { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
 .initials { display: grid; place-items: center; font-size: 40px; color: var(--mute); }
 .ac { position: absolute; bottom: -8px; right: -8px; min-width: 56px; padding: 2px 8px; text-align: center; font-size: 28px; font-weight: 700; line-height: 1.1; background: var(--accent); color: #16130d; border-radius: 10px 10px 24px 24px; }
 .card .ac small { color: #16130d; }
 .passives { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; font-size: 30px; font-weight: 600; }
 .magic { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.card .cond { margin-top: auto; }
 .dc { border: 1px solid var(--accent); border-radius: 8px; padding: 0 8px; }
 .slot b { color: var(--accent); letter-spacing: 2px; }
 .cond { color: #e8a0ff; }
@@ -100,14 +103,14 @@ img.status { width: 32px; height: 32px; flex-shrink: 0; padding: 3px; border-rad
   .dock { height: 128px; }
   .quick button { font-size: 18px; padding: 2px 6px; }
   .card { min-width: 270px; gap: 4px; padding: 8px; }
-  .portrait { width: 76px; height: 100px; }
+  .portrait { width: 76px; min-height: 100px; }
   .initials { font-size: 28px; }
   .ac { min-width: 36px; padding: 0 5px; font-size: 20px; bottom: -4px; right: -6px; }
   .card .ac small { display: none; }
   .magic { gap: 0 10px; font-size: 18px; }
   .slot b { letter-spacing: 0; }
   .head { gap: 10px; }
-  .card .name { font-size: 22px; }
+  .card .who > .name { font-size: 22px; }
   .card .hp { font-size: 26px; }
   .passives { font-size: 22px; }
   .turn strong, .scene strong { font-size: 22px; }
@@ -123,7 +126,7 @@ dialog header { display: flex; justify-content: space-between; align-items: cent
 button:disabled { opacity: .35; cursor: default; }
 .picker { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; color: var(--mute); padding: 16px; }
 .picker input { font: inherit; color: var(--text); }
-.card .form { color: var(--accent); white-space: normal; }
+.card .form { color: var(--accent); }
 #full { margin-left: 0; min-width: 0; }
 [hidden] { display: none !important; }
 .grid button small { display: block; font-size: 16px; color: var(--mute); }
