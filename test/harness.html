@@ -47,7 +47,7 @@ window.exaltedModule = location.search.includes('noexalted') ? undefined : { act
   folders: { getAll: list([{ id: 'f1', name: 'Emberwood' }]) },
   slideshows: { getAll: list([{ id: 's1', name: 'Intro' }]),
     play: id => done('play ' + id, () => es.mode = 'slideshow')(), next: done('next'), previous: done('previous'),
-    pause: done('pause'), resume: done('resume'), stop: done('slideshow stop', () => es.mode = null) },
+    pause: done('pause', () => es.mode = null), resume: done('resume', () => es.mode = 'slideshow'), stop: done('slideshow stop', () => es.mode = null) },
   sequences: { next: done('seq next'), previous: done('seq previous'), stop: done('seq stop') },
   broadcast: { getActiveSceneId: () => es.live, getState: () => ({ mode: es.mode }),
     scene: id => done('show ' + id, () => es.live = id)(), stop: done('broadcast stop', () => es.live = null) }
@@ -61,5 +61,10 @@ window.transform = on => { scene.tokens = [{ actor: on ? bear : base }]; Hooks.c
 await import('../scripts/main.mjs');
 Hooks.call('init');
 Hooks.call('ready');
+if (location.search.includes('late')) {
+  const later = window.exaltedModule;
+  window.exaltedModule = undefined;
+  setTimeout(() => { es.ready = true; window.exaltedModule = later; }, 1000);
+}
 document.getElementById('open').onclick = () => game.mod.api.open();
 </script>

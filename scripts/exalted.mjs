@@ -8,6 +8,9 @@ const api = () => {
 // Die Listen klonen alle Szenen, deshalb nur nach Änderungen neu lesen.
 let lists = null;
 export const forgetExalted = () => { lists = null; };
+// Ob Exalted eine pausierte Diashow noch als "slideshow" meldet, ist nicht sicher.
+let paused = false;
+export const setSlideshowPaused = value => { paused = value; };
 
 function readLists(es) {
   const read = {
@@ -27,7 +30,7 @@ export function exaltedState() {
     return {
       ...(lists ?? readLists(es)),
       live: es.broadcast.getActiveSceneId() ?? null,
-      mode: es.broadcast.getState()?.mode ?? null
+      mode: paused ? 'slideshow' : es.broadcast.getState()?.mode ?? null
     };
   } catch (e) {
     console.warn('dmsedge | Exalted Scenes', e);
@@ -36,22 +39,23 @@ export function exaltedState() {
 }
 
 // Exalted meldet Fehler als { success: false }, ohne zu werfen.
-async function run(action) {
+async function run(action, nowPaused) {
   const es = api();
   if (!es) throw new Error('Exalted Scenes is not available');
   const result = await action(es);
   if (result?.success === false) throw new Error(result.error || 'Exalted Scenes refused the command');
+  if (nowPaused !== undefined) paused = nowPaused;
 }
 
 export const exaltedCommands = {
   exaltedShow: ({ id }) => run(es => es.broadcast.scene(id)),
   exaltedStop: () => run(es => es.broadcast.stop()),
-  slideshowPlay: ({ id }) => run(es => es.slideshows.play(id)),
-  slideshowPause: () => run(es => es.slideshows.pause()),
-  slideshowResume: () => run(es => es.slideshows.resume()),
+  slideshowPlay: ({ id }) => run(es => es.slideshows.play(id), false),
+  slideshowPause: () => run(es => es.slideshows.pause(), true),
+  slideshowResume: () => run(es => es.slideshows.resume(), false),
   slideshowNext: () => run(es => es.slideshows.next()),
   slideshowPrevious: () => run(es => es.slideshows.previous()),
-  slideshowStop: () => run(es => es.slideshows.stop()),
+  slideshowStop: () => run(es => es.slideshows.stop(), false),
   sequenceNext: () => run(es => es.sequences.next()),
   sequencePrevious: () => run(es => es.sequences.previous()),
   sequenceStop: () => run(es => es.sequences.stop())

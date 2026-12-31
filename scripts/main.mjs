@@ -2,7 +2,7 @@ import { snapshot, commands } from './data.mjs';
 import { playSound, parseSoundboard } from './sound.mjs';
 import { mount } from './ui.mjs';
 import { createBridge } from './bridge.mjs';
-import { forgetExalted } from './exalted.mjs';
+import { forgetExalted, setSlideshowPaused } from './exalted.mjs';
 
 const ID = 'dmsedge';
 const OPEN_FLAG = 'dmsedge-open';
@@ -50,10 +50,19 @@ Hooks.once('ready', () => {
     'createToken', 'updateToken', 'deleteToken', 'updateActorDelta', 'canvasReady', 'updateUser', 'deleteUser'];
   for (const name of events) Hooks.on(name, refresh);
   const changed = () => { forgetExalted(); refresh(); };
-  const exalted = game.modules.get('exalted-scenes')?.api;
-  for (const [key, name] of Object.entries(exalted?.hooks ?? {})) {
-    if (!key.startsWith('PRE_')) Hooks.on(name, changed);
+  // Namen fest eingetragen: Exalted stellt seine API womöglich erst nach "ready" bereit.
+  for (const name of ['sceneCreate', 'sceneUpdate', 'sceneDelete', 'sceneBroadcast', 'broadcastStop', 'castUpdate',
+    'slideshowStart', 'slideshowScene', 'slideshowPause', 'slideshowResume', 'slideshowStop',
+    'sequenceStart', 'sequenceChange', 'sequenceStop', 'castOnlyStart', 'castOnlyStop',
+    'folderCreate', 'folderUpdate', 'folderDelete']) {
+    Hooks.on(`exalted-scenes.${name}`, changed);
   }
+  Hooks.on('exalted-scenes.slideshowPause', () => setSlideshowPaused(true));
+  for (const name of ['slideshowStart', 'slideshowResume', 'slideshowStop']) {
+    Hooks.on(`exalted-scenes.${name}`, () => setSlideshowPaused(false));
+  }
+  // Ebenso kann der erste Stand entstehen, bevor Exalted fertig geladen ist.
+  for (const delay of [2000, 5000, 15000]) setTimeout(changed, delay);
   for (const name of ['createSetting', 'updateSetting']) {
     Hooks.on(name, setting => { if (setting.key?.startsWith('exalted-scenes.')) changed(); });
   }
