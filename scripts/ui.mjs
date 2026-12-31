@@ -60,8 +60,8 @@ export function mount(win, adapter) {
     doc.head.append(Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: adapter.css }));
   }
   doc.body.innerHTML = PAGE;
-  const iconSpan = name => Object.assign(doc.createElement('span'), { className: 'ic', innerHTML: icon(name) });
-  const emoji = text => Object.assign(doc.createElement('span'), { className: 'emoji', textContent: text });
+  const iconSpan = name => el('span', { className: 'ic', innerHTML: icon(name) });
+  const emoji = text => el('span', { className: 'emoji', textContent: text });
   doc.querySelectorAll('[data-icon]').forEach(b => b.prepend(iconSpan(b.dataset.icon)));
 
   const $ = id => doc.getElementById(id);
@@ -231,8 +231,14 @@ export function mount(win, adapter) {
     row.scrollIntoView({ block: 'nearest' });
   }
 
+  let scenesShown = null;
   function renderScenes() {
-    $('sceneList').replaceChildren(...(state.scenes.length ? state.scenes.map(sc => el('button', {
+    const key = JSON.stringify([state.scenes, armedScene]);
+    if (key === scenesShown) return;
+    scenesShown = key;
+    const tile = sc => {
+      const waiting = sc.id === armedScene;
+      return el('button', {
       className: sc.active ? 'on' : '',
       // Zweimal tippen, damit die Spieler nicht versehentlich die Szene wechseln.
       onclick: () => {
@@ -243,11 +249,14 @@ export function mount(win, adapter) {
         else armTimer = setTimeout(() => { armedScene = null; renderScenes(); }, 3000);
         renderScenes();
       }
-    }, iconSpan(sc.id === armedScene ? 'check' : 'scenes'), sc.id === armedScene ? `Activate? ${sc.name}` : sc.name)) : [empty('No scenes.')]));
+    }, iconSpan(waiting ? 'check' : 'scenes'), waiting ? `Activate? ${sc.name}` : sc.name);
+    };
+    $('sceneList').replaceChildren(...(state.scenes.length ? state.scenes.map(tile) : [empty('No scenes.')]));
   }
 
   // Zweimal tippen, weil die Spieler das sofort sehen.
   function armed(key, label, action, className = '', name = 'exalted') {
+    const waiting = esArmed === key;
     return el('button', {
       className,
       onclick: () => {
@@ -258,7 +267,7 @@ export function mount(win, adapter) {
         else esTimer = setTimeout(() => { esArmed = null; renderExalted(); }, 3000);
         renderExalted();
       }
-    }, iconSpan(esArmed === key ? 'check' : name), esArmed === key ? `Show? ${label}` : label);
+    }, iconSpan(waiting ? 'check' : name), waiting ? `Show? ${label}` : label);
   }
   function renderExalted() {
     const es = state.exalted;

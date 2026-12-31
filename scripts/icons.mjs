@@ -1,5 +1,5 @@
 // Symbole der Oberfläche: Linien-Symbole für die Bedienung, Bildzeichen für Sounds.
-export const ICONS = {
+const ICONS = {
   mute: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
   deaf: '<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M4 14h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 2 2 0 0 1-2-2zM20 14h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2 2 2 0 0 0 2-2z"/>',
   overview: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>',
@@ -36,7 +36,9 @@ const RULES = [
   [/day|calm|peace/, '☀️'], [/road/, '🛤️'], [/wild|nature|wood/, '🌲'], [/tunnel|underground|ruins|lair/, '🕳️'],
   [/dark|ominous|tension|something|suspense/, '👁️'], [/street|city|outpost/, '🏚️'], [/jingle|music/, '🎵']
 ];
-export const soundIcon = s => s.icon ?? RULES.find(([rule]) => rule.test(s.name.toLowerCase()))?.[1]
-  ?? (s.kind === 'elements' ? '🔊' : '🎵');
+export const soundIcon = s => {
+  const name = s.name.toLowerCase();
+  return s.icon ?? RULES.find(([rule]) => rule.test(name))?.[1] ?? (s.kind === 'elements' ? '🔊' : '🎵');
+};
 export const groupIcon = name => ({ ruins: '🏚️', combat: '⚔️', wilds: '🌲', emberwood: '🏘️', syrinscape: '🎵', underground: '🕳️', archiv: '🗄️' })[name.toLowerCase()]
   ?? (/level/i.test(name) ? '🗼' : '📁');

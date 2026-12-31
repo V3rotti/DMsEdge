@@ -2,7 +2,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; overflow: hidden; }
 body { display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 22px "Segoe UI", sans-serif; user-select: none; touch-action: manipulation; }
-button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-height: 56px; cursor: pointer; }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-height: 56px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 button:active { transform: scale(.97); }
 button.on, button[aria-pressed="true"], button.primary { border-color: var(--accent); background: #3a2f1c; }
 button.danger { background: var(--danger); border-color: var(--danger); }
@@ -29,7 +29,7 @@ section.on { display: flex; }
 .card small, .row small, .tile small { display: block; font-size: 18px; color: var(--mute); }
 .overview-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .discord-quick { flex-shrink: 0; width: 132px; overflow: hidden; }
-.discord-quick > button { flex: 1; display: grid; place-items: center; }
+.discord-quick > button { flex: 1; }
 .discord-quick .icon { width: 64px; height: 64px; }
 .icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
 nav #dcMute, nav #dcDeaf { min-width: 72px; }
@@ -64,12 +64,18 @@ nav #dcMute, nav #dcDeaf { min-width: 72px; }
 #quickSounds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; min-height: 0; }
 .scene { flex: 1; }
 .quick button, .turn button { min-height: 0; line-height: 1.2; overflow: hidden; }
+.grid button { flex-direction: column; gap: 4px; line-height: 1.2; overflow: hidden; }
+.ic { display: inline-flex; flex-shrink: 0; }
+.emoji { font-size: 30px; line-height: 1; flex-shrink: 0; }
+img.status { width: 40px; height: 40px; }
 @media (max-height: 560px) {
+  .emoji { font-size: 22px; }
+  .icon { width: 24px; height: 24px; }
   .discord-quick { width: 80px; }
   .discord-quick .icon { width: 36px; height: 36px; }
   section { padding: 8px; gap: 8px; }
   nav { padding: 4px 8px; }
-  nav button { min-height: 48px; }
+  nav button { min-height: 48px; min-width: 0; font-size: 18px; }
   .dock { height: 128px; }
   .quick button { font-size: 18px; padding: 2px 6px; }
   .card { min-width: 270px; gap: 4px; padding: 8px; }
@@ -100,10 +106,3 @@ button:disabled { opacity: .35; cursor: default; }
 #full { margin-left: 0; min-width: 0; }
 [hidden] { display: none !important; }
 .grid button small { display: block; font-size: 16px; color: var(--mute); }
-button:not(.card):not(.row) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.grid button:not(.card) { flex-direction: column; gap: 4px; line-height: 1.2; overflow: hidden; }
-.ic { display: inline-flex; flex-shrink: 0; }
-.emoji { font-size: 30px; line-height: 1; flex-shrink: 0; }
-#quickSounds button { line-height: 1.2; }
-img.status { width: 40px; height: 40px; }
-@media (max-height: 560px) { .emoji { font-size: 22px; } .icon { width: 24px; height: 24px; } nav button { min-width: 0; font-size: 18px; } }
