@@ -37,6 +37,10 @@ unter http://127.0.0.1:47800/setup den Kopplungsschlüssel. Entfernen: `helper\u
 
 Ohne Foundry gehen die Befehle direkt an Syrinscape. Hörbar ist nur etwas, wenn ein Syrinscape-Player läuft.
 
+## Discord
+
+Mute, Deafen und Kanalwechsel über den Helfer, ohne Foundry. Einmalig: eigene App unter discord.com/developers anlegen, "Public Client" einschalten, Redirect `http://127.0.0.1` eintragen und die Client ID als `clientId` in `%APPDATA%\DMsEdge\discord.json` speichern. Ein Client Secret wird nicht gebraucht.
+
 ## iCUE-Widget
 
 `widget/dist/dmsedge.icuewidget` in iCUE über "+" importieren und in den Widget-Einstellungen den

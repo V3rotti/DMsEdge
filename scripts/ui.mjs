@@ -2,8 +2,8 @@
 
 const PAGE = `<nav><strong>DMsEdge</strong>
   <button data-tab="overview" class="on">Overview</button><button data-tab="combat">Combat</button>
-  <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button><button data-tab="exalted">Exalted</button>
-  <span id="status"></span><button id="full">Fullscreen</button></nav>
+  <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button><button data-tab="exalted">Exalted</button><button data-tab="discord" data-dc>Discord</button>
+  <span id="status"></span><button id="dcMute" data-dc>Mute</button><button id="dcDeaf" data-dc>Deafen</button><button id="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
     <div class="cards" id="members"></div>
@@ -35,6 +35,13 @@ const PAGE = `<nav><strong>DMsEdge</strong>
     <div class="side wide" id="esGroups"></div><div class="grid" id="esScenes"></div>
     <div class="side wide" id="esControls"></div>
   </section>
+  <section id="discord" data-dc>
+    <div class="side wide"><div id="dcVoice"></div>
+      <button id="dcConnect" class="primary">Connect Discord</button>
+      <button id="dcEdit" aria-pressed="false">Edit channels</button></div>
+    <div class="side wide" id="dcGuilds"></div>
+    <div class="grid" id="dcChannels"></div>
+  </section>
 </main>
 <dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
@@ -59,6 +66,11 @@ export function mount(win, adapter) {
   let armTimer;
   let toastTimer;
   let shownTurn = null;
+  let dc = null;
+  let dcEditing = false;
+  let dcGuild = null;
+  let dcGuilds = [];
+  let dcList = [];
   let esGroup = null;
   let esArmed = null;
   let esTimer;
@@ -303,6 +315,67 @@ export function mount(win, adapter) {
     })));
   }
 
+  // --- Discord (nur mit Helfer) ---
+  const VOICE_TYPES = [2, 13];
+  const discord = (op, args) => guard(() => adapter.discord(op, args));
+  const dcLabel = c => `${VOICE_TYPES.includes(c.type) ? '🔊' : '#'} ${c.name}`;
+  function renderDiscord(next = dc) {
+    if (!adapter.discord) return;
+    dc = next;
+    const ok = dc?.status === 'ok';
+    for (const [id, on, label, active] of [['dcMute', dc?.mute, 'Mute', 'Muted'], ['dcDeaf', dc?.deaf, 'Deafen', 'Deafened']]) {
+      $(id).disabled = !ok;
+      $(id).textContent = ok && on ? active : label;
+      $(id).className = ok && on ? 'danger' : '';
+    }
+    if (!ok) dcEditing = false;
+    $('dcVoice').textContent = ok ? (dc.voice ? `In voice: ${dc.voice.name}` : 'Not in a voice channel')
+      : dc?.status === 'unauthorized' ? 'Discord needs your permission.' : 'Discord is not running.';
+    $('dcConnect').hidden = dc?.status !== 'unauthorized';
+    $('dcEdit').disabled = !ok;
+    $('dcEdit').textContent = dcEditing ? 'Done' : 'Edit channels';
+    $('dcEdit').setAttribute('aria-pressed', dcEditing);
+    $('dcGuilds').hidden = !dcEditing;
+    $('dcGuilds').replaceChildren(...(dcEditing ? dcGuilds.map(g => el('button', {
+      textContent: g.name, className: g.id === dcGuild?.id ? 'on' : '', onclick: () => showGuild(g)
+    })) : []));
+    const pinned = dc?.channels ?? [];
+    $('dcChannels').replaceChildren(...(dcEditing
+      ? dcList.map(c => el('button', {
+        textContent: dcLabel(c), className: pinned.some(p => p.id === c.id) ? 'on' : '',
+        onclick: () => discord('pin', { ...c, guild: dcGuild.name })
+      }))
+      : pinned.length ? pinned.map(c => el('button', {
+        className: dc?.voice?.id === c.id ? 'on' : '', disabled: !ok,
+        onclick: () => discord('open', { id: c.id })
+      }, dcLabel(c), el('small', { textContent: c.guild })))
+        : [empty('No channels yet. Tap "Edit channels".')]));
+  }
+  function showGuild(g) {
+    dcGuild = g;
+    dcList = [];
+    renderDiscord();
+    guard(async () => {
+      const list = await adapter.discord('channels', { guild: g.id });
+      if (dcGuild !== g) return;
+      dcList = list;
+      renderDiscord();
+    });
+  }
+  if (adapter.discord) {
+    $('dcMute').onclick = () => discord('mute');
+    $('dcDeaf').onclick = () => discord('deaf');
+    $('dcConnect').onclick = () => { discord('authorize'); toast('Confirm the request in Discord.'); };
+    $('dcEdit').onclick = () => guard(async () => {
+      dcEditing = !dcEditing;
+      if (dcEditing) dcGuilds = await adapter.discord('guilds');
+      renderDiscord();
+    });
+    renderDiscord();
+  } else {
+    doc.querySelectorAll('[data-dc]').forEach(n => n.remove());
+  }
+
   // --- Bedienung ---
   doc.querySelectorAll('nav [data-tab]').forEach(b => b.onclick = () => {
     doc.querySelectorAll('nav [data-tab], main section').forEach(n => n.classList.remove('on'));
@@ -338,6 +411,7 @@ export function mount(win, adapter) {
 
   return {
     render,
+    renderDiscord,
     reloadSounds: loadSounds,
     setStatus(text) { $('status').textContent = text; },
     disconnected() {

@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
-import { loadConfig, readJson, dataDir } from './config.mjs';
+import { loadConfig, readJson, writeJson, dataDir } from './config.mjs';
+import { createDiscord } from './discord.mjs';
 import * as syrinscape from './syrinscape.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -31,7 +32,7 @@ export function foundryOriginAllowed(origin, extra = []) {
   }
 }
 
-export function createServer({ config = loadConfig(), sounds = () => readJson('soundboard.json', []), dryRun = false, log = console.log, timeout = 8000 } = {}) {
+export function createServer({ config = loadConfig(), sounds = () => readJson('soundboard.json', []), dryRun = false, log = console.log, timeout = 8000, discord = null } = {}) {
   let bridge = null;
   let state = null;
   let nextId = 1;
@@ -108,7 +109,11 @@ export function createServer({ config = loadConfig(), sounds = () => readJson('s
     error ? entry.reject(new Error(error)) : entry.resolve(result);
   }
 
+  const discordMsg = () => ({ type: 'discord', state: discord.state() });
+  discord?.onChange(() => uis.forEach(ws => sendTo(ws, discordMsg())));
+
   async function run(msg) {
+    if (msg.type === 'discord' && discord) return discord.run(msg.op, msg.args || {});
     if (msg.type === 'command' && FOUNDRY_OPS.includes(msg.op)) return askFoundry(msg.op, msg.args || {});
     if (msg.type !== 'sound') throw new Error('Unknown request');
     const cmd = msg.cmd || {};
@@ -125,6 +130,7 @@ export function createServer({ config = loadConfig(), sounds = () => readJson('s
     try { list = sounds(); } catch (e) { log(e.message); }
     sendTo(ws, { type: 'init', sounds: list });
     sendTo(ws, foundryMsg());
+    if (discord) sendTo(ws, discordMsg());
     ws.on('message', async data => {
       const msg = parse(data);
       if (!msg) return;
@@ -157,6 +163,7 @@ export function createServer({ config = loadConfig(), sounds = () => readJson('s
   }
 
   server.stop = () => {
+    discord?.stop();
     wss.clients.forEach(ws => ws.terminate());
     server.closeAllConnections();
     server.close();
@@ -172,11 +179,19 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const logFile = path.join(dataDir, 'helper.log');
   fs.writeFileSync(logFile, '');
   const log = text => { console.log(text); fs.appendFileSync(logFile, `${new Date().toISOString()} ${text}\n`); };
-  const server = createServer({ config, dryRun, log });
+  const discord = dryRun ? null : createDiscord({
+    load: () => readJson('discord.json', {}),
+    save: value => writeJson('discord.json', value),
+    log
+  });
+  const server = createServer({ config, dryRun, log, discord });
   server.on('error', e => {
     if (e.code !== 'EADDRINUSE') throw e;
     console.log(`Port ${config.port} ist belegt, DMsEdge läuft offenbar schon.`);
     process.exit(0);
   });
-  server.listen(config.port, '127.0.0.1', () => log(`Helfer läuft auf http://127.0.0.1:${config.port}${dryRun ? ' (Testlauf)' : ''}`));
+  server.listen(config.port, '127.0.0.1', () => {
+    log(`Helfer läuft auf http://127.0.0.1:${config.port}${dryRun ? ' (Testlauf)' : ''}`);
+    discord?.start();
+  });
 }

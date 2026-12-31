@@ -21,7 +21,8 @@ export function connectHelper(win, mount, { url, key, ...options }) {
     ...options,
     sounds: () => sounds,
     sound: cmd => request({ type: 'sound', cmd }),
-    command: (op, args) => request({ type: 'command', op, args })
+    command: (op, args) => request({ type: 'command', op, args }),
+    discord: (op, args) => request({ type: 'discord', op, args })
   });
 
   function connect() {
@@ -35,6 +36,8 @@ export function connectHelper(win, mount, { url, key, ...options }) {
         view.reloadSounds();
       } else if (msg.type === 'foundry') {
         view.render(msg.connected ? msg.state : null);
+      } else if (msg.type === 'discord') {
+        view.renderDiscord(msg.state);
       } else if (msg.type === 'reply') {
         const entry = waiting.get(msg.id);
         if (!entry) return;
@@ -46,6 +49,7 @@ export function connectHelper(win, mount, { url, key, ...options }) {
     ws.onclose = ({ code }) => {
       if (closed) return;
       view.render(null);
+      view.renderDiscord(null);
       view.setStatus(code === 4003 || code === 4001 ? 'Wrong pairing key' : 'Helper not running, retrying …');
       retry = setTimeout(connect, 3000);
     };
