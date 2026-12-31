@@ -78,3 +78,24 @@ test('discord: refresh, mute, channels, app closed', async () => {
   await assert.rejects(discord.run('mute'), /not running/);
   discord.stop();
 });
+
+test('discord: network error at startup is retried without asking again', async () => {
+  const path = `\\\\?\\pipe\\dmsedge-test-net-${process.pid}`;
+  const fake = await fakeDiscord(path);
+  let store = { clientId: '1', access: 'old', refresh: 'r' };
+  let calls = 0;
+  const seen = [];
+  const discord = createDiscord({
+    load: () => store, save: v => { store = v; }, pipes: [path], retry: 50,
+    fetch: async () => {
+      if (!calls++) throw new Error('fetch failed');
+      return { ok: true, json: async () => ({ access_token: 'new', refresh_token: 'r2' }) };
+    }
+  });
+  discord.onChange(s => seen.push(s.status));
+  discord.start();
+  await until(() => discord.state().status === 'ok');
+  assert.ok(!seen.includes('unauthorized'));
+  discord.stop();
+  fake.close();
+});

@@ -55,7 +55,8 @@ export function createDiscord({ load, save, pipes = PIPES, fetch: http = globalT
     if (entry) {
       waiting.delete(msg.nonce);
       clearTimeout(entry.t);
-      return msg.evt === 'ERROR' ? entry.reject(new Error(msg.data?.message || 'Discord refused the command')) : entry.resolve(msg.data);
+      if (msg.evt !== 'ERROR') return entry.resolve(msg.data);
+      return entry.reject(Object.assign(new Error(msg.data?.message || 'Discord refused the command'), { refused: true }));
     }
     if (msg.evt === 'VOICE_SETTINGS_UPDATE') setVoice(msg.data);
     if (msg.evt === 'VOICE_CHANNEL_SELECT') refreshChannel();
@@ -67,7 +68,10 @@ export function createDiscord({ load, save, pipes = PIPES, fetch: http = globalT
     const { clientId } = load();
     const res = await http('https://discord.com/api/oauth2/token', { method: 'POST', body: new URLSearchParams({ client_id: clientId, ...params }) });
     const data = await res.json();
-    if (!res.ok) throw new Error(`Discord login failed (${res.status} ${data.error ?? ''})`);
+    if (!res.ok) {
+      const refused = res.status === 400 || res.status === 401;
+      throw Object.assign(new Error(`Discord login failed (${res.status} ${data.error ?? ''})`), { refused });
+    }
     save({ ...load(), access: data.access_token, refresh: data.refresh_token });
   }
 
@@ -87,13 +91,16 @@ export function createDiscord({ load, save, pipes = PIPES, fetch: http = globalT
         await ready();
       } catch (e) {
         // Zugriffstoken gelten nur einige Tage.
-        if (!load().refresh) throw e;
+        if (!e.refused || !load().refresh) throw e;
         await token({ grant_type: 'refresh_token', refresh_token: load().refresh });
         await ready();
       }
     } catch (e) {
       log(`Discord: ${e.message}`);
-      if (sock) setStatus('unauthorized');
+      // Neu autorisieren nur bei echter Ablehnung. Sonst (Netz noch nicht da, Discord
+      // startet gerade) die Verbindung neu aufbauen.
+      if (!e.refused) sock?.destroy();
+      else if (sock) setStatus('unauthorized');
     }
   }
 
