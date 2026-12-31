@@ -6,6 +6,10 @@ const PAGE = `<nav><strong>DMsEdge</strong>
   <span id="status"></span><button id="dcMute" data-dc>Mute</button><button id="dcDeaf" data-dc>Deafen</button><button id="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
+    <div class="side discord-quick" data-dc>
+      <button id="qMute">Mute</button><button id="qDeaf">Deafen</button>
+      <div id="qChannels"></div></div>
+    <div class="overview-main">
     <div class="cards" id="members"></div>
     <div class="dock">
       <div class="tile turn">
@@ -15,6 +19,7 @@ const PAGE = `<nav><strong>DMsEdge</strong>
         <button data-sound="stopAll" class="danger">Stop all</button>
         <button data-sound="volDown">Quieter</button><button data-sound="volUp">Louder</button></div>
       <div class="tile scene"><small>Active scene</small><strong id="activeScene">–</strong></div>
+    </div>
     </div>
   </section>
   <section id="sound">
@@ -318,12 +323,14 @@ export function mount(win, adapter) {
   // --- Discord (nur mit Helfer) ---
   const VOICE_TYPES = [2, 13];
   const discord = (op, args) => guard(() => adapter.discord(op, args));
-  const dcLabel = c => `${VOICE_TYPES.includes(c.type) ? '🔊' : '#'} ${c.name}`;
+  // Manche Kanäle tragen den Lautsprecher schon im Namen.
+  const dcLabel = c => /^[🔈🔉🔊]/u.test(c.name) ? c.name : `${VOICE_TYPES.includes(c.type) ? '🔊' : '#'} ${c.name}`;
   function renderDiscord(next = dc) {
     if (!adapter.discord) return;
     dc = next;
     const ok = dc?.status === 'ok';
-    for (const [id, on, label, active] of [['dcMute', dc?.mute, 'Mute', 'Muted'], ['dcDeaf', dc?.deaf, 'Deafen', 'Deafened']]) {
+    for (const [id, on, label, active] of [['dcMute', dc?.mute, 'Mute', 'Muted'], ['dcDeaf', dc?.deaf, 'Deafen', 'Deafened'],
+      ['qMute', dc?.mute, 'Mute', 'Muted'], ['qDeaf', dc?.deaf, 'Deafen', 'Deafened']]) {
       $(id).disabled = !ok;
       $(id).textContent = ok && on ? active : label;
       $(id).className = ok && on ? 'danger' : '';
@@ -340,6 +347,13 @@ export function mount(win, adapter) {
       textContent: g.name, className: g.id === dcGuild?.id ? 'on' : '', onclick: () => showGuild(g)
     })) : []));
     const pinned = dc?.channels ?? [];
+    const channelButton = c => el('button', {
+      textContent: dcLabel(c), className: dc?.voice?.id === c.id ? 'on' : '', disabled: !ok,
+      onclick: () => discord('open', { id: c.id })
+    });
+    // Sprachkanäle zuerst, sie werden am häufigsten gebraucht.
+    $('qChannels').replaceChildren(...[...pinned].sort((a, b) => VOICE_TYPES.includes(b.type) - VOICE_TYPES.includes(a.type))
+      .map(channelButton));
     $('dcChannels').replaceChildren(...(dcEditing
       ? dcList.map(c => el('button', {
         textContent: dcLabel(c), className: pinned.some(p => p.id === c.id) ? 'on' : '',
@@ -363,8 +377,8 @@ export function mount(win, adapter) {
     });
   }
   if (adapter.discord) {
-    $('dcMute').onclick = () => discord('mute');
-    $('dcDeaf').onclick = () => discord('deaf');
+    $('dcMute').onclick = $('qMute').onclick = () => discord('mute');
+    $('dcDeaf').onclick = $('qDeaf').onclick = () => discord('deaf');
     $('dcConnect').onclick = () => { discord('authorize'); toast('Confirm the request in Discord.'); };
     $('dcEdit').onclick = () => guard(async () => {
       dcEditing = !dcEditing;

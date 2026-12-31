@@ -27,7 +27,11 @@ section.on { display: flex; }
 .bar i { display: block; height: 100%; background: var(--good); }
 .bar i.low { background: var(--danger); }
 .card small, .row small, .tile small { display: block; font-size: 18px; color: var(--mute); }
-#overview { flex-direction: column; }
+.overview-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.discord-quick { flex-shrink: 0; overflow: hidden; }
+.discord-quick > button { flex: 0 0 92px; }
+#qChannels { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+#qChannels button { flex-shrink: 0; font-size: 18px; line-height: 1.2; padding: 6px; overflow-wrap: anywhere; }
 .cards { flex: 1; min-height: 0; display: flex; gap: 10px; overflow: auto; }
 .card { flex: 1; min-width: 320px; max-width: 520px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 8px; text-align: left; padding: 12px; overflow-y: auto; }
 .card:active { transform: none; }
@@ -60,6 +64,8 @@ section.on { display: flex; }
 .scene { flex: 1; }
 .quick button, .turn button { min-height: 0; line-height: 1.2; overflow: hidden; }
 @media (max-height: 560px) {
+  .discord-quick { width: 120px; }
+  .discord-quick > button { flex-basis: 56px; }
   section { padding: 8px; gap: 8px; }
   nav { padding: 4px 8px; }
   nav button { min-height: 48px; }
