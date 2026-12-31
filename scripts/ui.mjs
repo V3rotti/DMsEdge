@@ -1,9 +1,10 @@
 // Oberfläche. Läuft im Kontext von Foundry und zeichnet in das Fenster "win".
+import { icon, soundIcon, groupIcon } from './icons.mjs';
 
 const PAGE = `<nav><strong>DMsEdge</strong>
-  <button data-tab="overview" class="on">Overview</button><button data-tab="combat">Combat</button>
-  <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button><button data-tab="exalted">Exalted</button><button data-tab="discord" data-dc>Discord</button>
-  <span id="status"></span><button id="dcMute" data-dc></button><button id="dcDeaf" data-dc></button><button id="full">Fullscreen</button></nav>
+  <button data-tab="overview" data-icon="overview" class="on">Overview</button><button data-tab="combat" data-icon="combat">Combat</button>
+  <button data-tab="sound" data-icon="audio">Audio</button><button data-tab="scenes" data-icon="scenes">Scenes</button><button data-tab="exalted" data-icon="exalted">Exalted</button><button data-tab="discord" data-icon="discord" data-dc>Discord</button>
+  <span id="status"></span><button id="dcMute" data-dc></button><button id="dcDeaf" data-dc></button><button id="full" data-icon="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
     <div class="side discord-quick" data-dc>
@@ -13,10 +14,10 @@ const PAGE = `<nav><strong>DMsEdge</strong>
     <div class="dock">
       <div class="tile turn">
         <div><small id="turnRound">Combat</small><strong id="turnNow">–</strong><span id="turnNext"></span></div>
-        <button id="quickNext" class="primary">Next turn</button></div>
+        <button id="quickNext" data-icon="next" class="primary">Next turn</button></div>
       <div class="tile quick"><div id="quickSounds"></div>
-        <button data-sound="stopAll" class="danger">Stop all</button>
-        <button data-sound="volDown">Quieter</button><button data-sound="volUp">Louder</button></div>
+        <button data-sound="stopAll" data-icon="stop" class="danger">Stop all</button>
+        <button data-sound="volDown" data-icon="quieter">Quieter</button><button data-sound="volUp" data-icon="louder">Louder</button></div>
       <div class="tile scene"><small>Active scene</small><strong id="activeScene">–</strong></div>
     </div>
     </div>
@@ -24,15 +25,15 @@ const PAGE = `<nav><strong>DMsEdge</strong>
   <section id="sound">
     <div class="side" id="groups"></div><div class="grid" id="sounds"></div>
     <div class="side">
-      <button data-sound="stopAll" class="danger">Stop all</button>
-      <button data-sound="volUp">Louder</button><button data-sound="volDown">Quieter</button>
-      <button id="stopMode" aria-pressed="false">Stop single</button></div>
+      <button data-sound="stopAll" data-icon="stop" class="danger">Stop all</button>
+      <button data-sound="volUp" data-icon="louder">Louder</button><button data-sound="volDown" data-icon="quieter">Quieter</button>
+      <button id="stopMode" data-icon="stopOne" aria-pressed="false">Stop single</button></div>
   </section>
   <section id="combat">
     <div class="list" id="combatants"></div>
     <div class="side wide"><div id="round"></div>
-      <button id="startCombat">Start combat</button><button id="nextTurn" class="primary">Next turn</button>
-      <button id="previousTurn">Previous</button><button id="nextRound">Next round</button></div>
+      <button id="startCombat" data-icon="play">Start combat</button><button id="nextTurn" data-icon="next" class="primary">Next turn</button>
+      <button id="previousTurn" data-icon="previous">Previous</button><button id="nextRound" data-icon="round">Next round</button></div>
   </section>
   <section id="scenes"><div class="grid" id="sceneList"></div></section>
   <section id="exalted">
@@ -41,22 +42,15 @@ const PAGE = `<nav><strong>DMsEdge</strong>
   </section>
   <section id="discord" data-dc>
     <div class="side wide"><div id="dcVoice"></div>
-      <button id="dcConnect" class="primary">Connect Discord</button>
+      <button id="dcConnect" data-icon="link" class="primary">Connect Discord</button>
       <button id="dcEdit" aria-pressed="false">Edit channels</button></div>
     <div class="side wide" id="dcGuilds"></div>
     <div class="grid" id="dcChannels"></div>
   </section>
 </main>
-<dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose">Done</button></header>
+<dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose" data-icon="check">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
 <div id="toast" role="alert"></div>`;
-
-// Mikrofon und Kopfhörer wie in Discord, durchgestrichen wenn aus.
-const ICONS = {
-  mute: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>',
-  deaf: '<path d="M4 17v-5a8 8 0 0 1 16 0v5"/><path d="M4 14h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2 2 2 0 0 1-2-2zM20 14h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2 2 2 0 0 0 2-2z"/>'
-};
-const icon = (name, off) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}${off ? '<path d="M3 3l18 18"/>' : ''}</svg>`;
 
 export function mount(win, adapter) {
   const doc = win.document;
@@ -66,6 +60,9 @@ export function mount(win, adapter) {
     doc.head.append(Object.assign(doc.createElement('link'), { rel: 'stylesheet', href: adapter.css }));
   }
   doc.body.innerHTML = PAGE;
+  const iconSpan = name => Object.assign(doc.createElement('span'), { className: 'ic', innerHTML: icon(name) });
+  const emoji = text => Object.assign(doc.createElement('span'), { className: 'emoji', textContent: text });
+  doc.querySelectorAll('[data-icon]').forEach(b => b.prepend(iconSpan(b.dataset.icon)));
 
   const $ = id => doc.getElementById(id);
   let state = null;
@@ -121,7 +118,7 @@ export function mount(win, adapter) {
     const list = [...new Set([...recent, ...sounds])].slice(0, 4);
     // Reihenfolge stabil halten, damit die Tasten beim Antippen nicht wandern.
     list.sort((a, b) => sounds.indexOf(a) - sounds.indexOf(b));
-    $('quickSounds').replaceChildren(...list.map(s => el('button', { textContent: s.name, onclick: () => play(s) })));
+    $('quickSounds').replaceChildren(...list.map(s => el('button', { onclick: () => play(s) }, emoji(soundIcon(s)), s.name)));
   }
   function picker() {
     const input = el('input', { type: 'file', accept: '.json' });
@@ -137,10 +134,10 @@ export function mount(win, adapter) {
     const groups = [...new Set(sounds.map(s => s.group))];
     if (!groups.includes(group)) group = groups[0];
     $('groups').replaceChildren(...groups.map(g => el('button', {
-      textContent: g, className: g === group ? 'on' : '', onclick: () => { group = g; renderSounds(); }
-    })));
+      className: g === group ? 'on' : '', onclick: () => { group = g; renderSounds(); }
+    }, emoji(groupIcon(g)), g)));
     $('sounds').replaceChildren(
-      ...sounds.filter(s => s.group === group).map(s => el('button', { textContent: s.name, onclick: () => play(s) })),
+      ...sounds.filter(s => s.group === group).map(s => el('button', { onclick: () => play(s) }, emoji(soundIcon(s)), s.name)),
       ...[picker()].filter(Boolean));
     renderQuick();
   }
@@ -236,7 +233,6 @@ export function mount(win, adapter) {
 
   function renderScenes() {
     $('sceneList').replaceChildren(...(state.scenes.length ? state.scenes.map(sc => el('button', {
-      textContent: sc.id === armedScene ? `Activate? ${sc.name}` : sc.name,
       className: sc.active ? 'on' : '',
       // Zweimal tippen, damit die Spieler nicht versehentlich die Szene wechseln.
       onclick: () => {
@@ -247,13 +243,12 @@ export function mount(win, adapter) {
         else armTimer = setTimeout(() => { armedScene = null; renderScenes(); }, 3000);
         renderScenes();
       }
-    })) : [empty('No scenes.')]));
+    }, iconSpan(sc.id === armedScene ? 'check' : 'scenes'), sc.id === armedScene ? `Activate? ${sc.name}` : sc.name)) : [empty('No scenes.')]));
   }
 
   // Zweimal tippen, weil die Spieler das sofort sehen.
-  function armed(key, label, action, className = '') {
+  function armed(key, label, action, className = '', name = 'exalted') {
     return el('button', {
-      textContent: esArmed === key ? `Show? ${label}` : label,
       className,
       onclick: () => {
         const confirmed = esArmed === key;
@@ -263,7 +258,7 @@ export function mount(win, adapter) {
         else esTimer = setTimeout(() => { esArmed = null; renderExalted(); }, 3000);
         renderExalted();
       }
-    });
+    }, iconSpan(esArmed === key ? 'check' : name), esArmed === key ? `Show? ${label}` : label);
   }
   function renderExalted() {
     const es = state.exalted;
@@ -286,25 +281,25 @@ export function mount(win, adapter) {
     ].filter(g => es.scenes.some(g.match));
     const group = groups.find(g => g.id === esGroup) ?? groups[0];
     $('esGroups').replaceChildren(...groups.map(g => el('button', {
-      textContent: g.name, className: g === group ? 'on' : '',
+      className: g === group ? 'on' : '',
       onclick: () => { esGroup = g.id; renderExalted(); }
-    })));
+    }, iconSpan(g.id === 'prepared' ? 'star' : 'folder'), g.name)));
     const scenes = group ? es.scenes.filter(group.match).sort((a, b) => a.name.localeCompare(b.name)) : [];
     $('esScenes').replaceChildren(...(scenes.length
       ? scenes.map(s => armed(`scene:${s.id}`, s.name, () => command('exaltedShow', { id: s.id }), s.id === es.live ? 'on' : ''))
       : [empty('No scenes.')]));
 
-    const button = (label, op, className = '') => el('button', { textContent: label, className, onclick: () => command(op) });
+    const button = (label, op, name, className = '') => el('button', { className, onclick: () => command(op) }, iconSpan(name), label);
     const controls = [];
     if (es.mode === 'slideshow') {
-      controls.push(button('Previous slide', 'slideshowPrevious'), button('Next slide', 'slideshowNext', 'primary'),
-        button('Pause', 'slideshowPause'), button('Resume', 'slideshowResume'), button('Stop slideshow', 'slideshowStop', 'danger'));
+      controls.push(button('Previous slide', 'slideshowPrevious', 'previous'), button('Next slide', 'slideshowNext', 'next', 'primary'),
+        button('Pause', 'slideshowPause', 'pause'), button('Resume', 'slideshowResume', 'play'), button('Stop slideshow', 'slideshowStop', 'stop', 'danger'));
     } else if (es.mode === 'sequence') {
-      controls.push(button('Previous step', 'sequencePrevious'), button('Next step', 'sequenceNext', 'primary'),
-        button('Stop sequence', 'sequenceStop', 'danger'));
+      controls.push(button('Previous step', 'sequencePrevious', 'previous'), button('Next step', 'sequenceNext', 'next', 'primary'),
+        button('Stop sequence', 'sequenceStop', 'stop', 'danger'));
     } else {
-      controls.push(button('Stop showing', 'exaltedStop', 'danger'),
-        ...es.slideshows.map(s => armed(`show:${s.id}`, `▶ ${s.name}`, () => command('slideshowPlay', { id: s.id }))));
+      controls.push(button('Stop showing', 'exaltedStop', 'hide', 'danger'),
+        ...es.slideshows.map(s => armed(`show:${s.id}`, s.name, () => command('slideshowPlay', { id: s.id }), '', 'play')));
     }
     $('esControls').replaceChildren(...controls);
   }
@@ -320,10 +315,9 @@ export function mount(win, adapter) {
     if (!actor) return $('conditions').close();
     $('condTitle').textContent = actor.name;
     $('condList').replaceChildren(...state.statuses.map(st => el('button', {
-      textContent: st.name,
       className: actor.conditions.includes(st.id) ? 'on' : '',
       onclick: () => command('toggleCondition', { uuid: actor.uuid, statusId: st.id })
-    })));
+    }, st.img ? el('img', { className: 'status', src: st.img, alt: '' }) : null, st.name)));
   }
 
   // --- Discord (nur mit Helfer) ---
@@ -349,12 +343,12 @@ export function mount(win, adapter) {
       : dc?.status === 'unauthorized' ? 'Discord needs your permission.' : 'Discord is not running.';
     $('dcConnect').hidden = dc?.status !== 'unauthorized';
     $('dcEdit').disabled = !ok;
-    $('dcEdit').textContent = dcEditing ? 'Done' : 'Edit channels';
+    $('dcEdit').replaceChildren(iconSpan(dcEditing ? 'check' : 'edit'), dcEditing ? 'Done' : 'Edit channels');
     $('dcEdit').setAttribute('aria-pressed', dcEditing);
     $('dcGuilds').hidden = !dcEditing;
     $('dcGuilds').replaceChildren(...(dcEditing ? dcGuilds.map(g => el('button', {
-      textContent: g.name, className: g.id === dcGuild?.id ? 'on' : '', onclick: () => showGuild(g)
-    })) : []));
+      className: g.id === dcGuild?.id ? 'on' : '', onclick: () => showGuild(g)
+    }, iconSpan('discord'), g.name)) : []));
     const pinned = dc?.channels ?? [];
     $('dcChannels').replaceChildren(...(dcEditing
       ? dcList.map(c => el('button', {

@@ -15,6 +15,7 @@ const root = path.join(here, '..');
 const FILES = {
   '/': ['helper/page.html', 'text/html'],
   '/style.css': ['style.css', 'text/css'],
+  '/scripts/icons.mjs': ['scripts/icons.mjs', 'text/javascript'],
   '/scripts/ui.mjs': ['scripts/ui.mjs', 'text/javascript'],
   '/scripts/client.mjs': ['scripts/client.mjs', 'text/javascript']
 };

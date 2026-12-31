@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const dist = path.join(here, 'dist', 'DMsEdge');
-const source = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/^export /gm, '');
+const source = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/^export /gm, '').replace(/^import .*$/gm, '');
 
 const start = `
   let connection = null;
@@ -27,7 +27,7 @@ const start = `
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, 'resources'), { recursive: true });
-fs.writeFileSync(path.join(dist, 'dmsedge.js'), `(() => {\n${source('scripts/ui.mjs')}\n${source('scripts/client.mjs')}${start}})();\n`);
+fs.writeFileSync(path.join(dist, 'dmsedge.js'), `(() => {\n${source('scripts/icons.mjs')}\n${source('scripts/ui.mjs')}\n${source('scripts/client.mjs')}${start}})();\n`);
 fs.copyFileSync(path.join(here, 'template.html'), path.join(dist, 'index.html'));
 fs.copyFileSync(path.join(here, 'manifest.json'), path.join(dist, 'manifest.json'));
 fs.copyFileSync(path.join(here, 'resources', 'icon.svg'), path.join(dist, 'resources', 'icon.svg'));

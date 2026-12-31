@@ -77,7 +77,7 @@ export function snapshot() {
       }))
     },
     party: party().map(memberData),
-    statuses: statuses.map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id) })),
+    statuses: statuses.map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id), img: image(s.img ?? s.icon) })),
     scenes: game.scenes.contents
       .map(s => ({ id: s.id, name: s.name, active: s.active }))
       .sort((a, b) => a.name.localeCompare(b.name)),

@@ -100,3 +100,10 @@ button:disabled { opacity: .35; cursor: default; }
 #full { margin-left: 0; min-width: 0; }
 [hidden] { display: none !important; }
 .grid button small { display: block; font-size: 16px; color: var(--mute); }
+button:not(.card):not(.row) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.grid button:not(.card) { flex-direction: column; gap: 4px; line-height: 1.2; overflow: hidden; }
+.ic { display: inline-flex; flex-shrink: 0; }
+.emoji { font-size: 30px; line-height: 1; flex-shrink: 0; }
+#quickSounds button { line-height: 1.2; }
+img.status { width: 40px; height: 40px; }
+@media (max-height: 560px) { .emoji { font-size: 22px; } .icon { width: 24px; height: 24px; } nav button { min-width: 0; font-size: 18px; } }

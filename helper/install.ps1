@@ -8,7 +8,7 @@ $repo = Split-Path $PSScriptRoot -Parent
 # Außerhalb von OneDrive, damit nichts synchronisiert oder gesperrt wird.
 New-Item -ItemType Directory -Force "$Target\helper", "$Target\scripts" | Out-Null
 Copy-Item "$PSScriptRoot\*.mjs", "$PSScriptRoot\page.html", "$PSScriptRoot\package.json" "$Target\helper" -Force
-Copy-Item "$repo\scripts\ui.mjs", "$repo\scripts\client.mjs" "$Target\scripts" -Force
+Copy-Item "$repo\scripts\ui.mjs", "$repo\scripts\icons.mjs", "$repo\scripts\client.mjs" "$Target\scripts" -Force
 Copy-Item "$repo\style.css" $Target -Force
 Push-Location "$Target\helper"
 try {
