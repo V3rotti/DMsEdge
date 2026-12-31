@@ -35,10 +35,10 @@ section.on { display: flex; }
 .card small, .row small, .tile small { display: block; font-size: 18px; color: var(--mute); }
 .overview-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .discord-quick { flex-shrink: 0; width: 132px; overflow: hidden; }
-.discord-quick > button { flex: 1; }
+.discord-quick > button { flex: 1; flex-direction: column; }
+.discord-quick > [hidden] { display: none; }
 .discord-quick .icon { width: 64px; height: 64px; }
 .icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
-nav #dcMute, nav #dcDeaf { min-width: 72px; }
 .cards { flex: 1; min-height: 0; display: flex; gap: 10px; overflow: auto; }
 .card { flex: 1; min-width: 320px; max-width: 520px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 8px; text-align: left; padding: 12px; overflow-y: auto; }
 .card:active { transform: none; }

@@ -3,12 +3,13 @@ import { icon, soundIcon, groupIcon } from './icons.mjs';
 
 const PAGE = `<nav><strong>DMsEdge</strong>
   <button data-tab="overview" data-icon="overview" class="on">Overview</button><button data-tab="combat" data-icon="combat">Combat</button>
-  <button data-tab="sound" data-icon="audio">Audio</button><button data-tab="scenes" data-icon="scenes">Scenes</button><button data-tab="exalted" data-icon="exalted">Exalted</button><button data-tab="discord" data-icon="discord" data-dc>Discord</button>
+  <button data-tab="sound" data-icon="audio">Audio</button><button data-tab="scenes" data-icon="scenes">Scenes</button><button data-tab="exalted" data-icon="exalted">Exalted</button>
   <span id="status"></span><button id="full" data-icon="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
     <div class="side discord-quick" data-dc>
-      <button id="qMute"></button><button id="qDeaf"></button></div>
+      <button id="qMute"></button><button id="qDeaf"></button>
+      <button id="dcConnect" data-icon="link" class="primary" title="Connect Discord" hidden>Connect</button></div>
     <div class="overview-main">
     <div class="cards" id="members"></div>
     <div class="dock">
@@ -41,14 +42,6 @@ const PAGE = `<nav><strong>DMsEdge</strong>
     <div class="side wide" id="esGroups"></div><div class="grid" id="esScenes"></div>
     <div class="side wide" id="esControls"></div>
   </section>
-  <section id="discord" data-dc>
-    <div class="side wide"><div id="dcVoice"></div>
-      <button id="dcMute"></button><button id="dcDeaf"></button>
-      <button id="dcConnect" data-icon="link" class="primary">Connect Discord</button>
-      <button id="dcEdit" aria-pressed="false">Edit channels</button></div>
-    <div class="side wide" id="dcGuilds"></div>
-    <div class="grid" id="dcChannels"></div>
-  </section>
 </main>
 <dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose" data-icon="check">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
@@ -78,10 +71,6 @@ export function mount(win, adapter) {
   let shownTurn = null;
   let sceneFolder = null;
   let dc = null;
-  let dcEditing = false;
-  let dcGuild = null;
-  let dcGuilds = [];
-  let dcList = [];
   let esGroup = null;
   let esArmed = null;
   let esTimer;
@@ -389,16 +378,12 @@ export function mount(win, adapter) {
   }
 
   // --- Discord (nur mit Helfer) ---
-  const VOICE_TYPES = [2, 13];
   const discord = (op, args) => guard(() => adapter.discord(op, args));
-  // Manche Kanäle tragen den Lautsprecher schon im Namen.
-  const dcLabel = c => /^[🔈🔉🔊]/u.test(c.name) ? c.name : `${VOICE_TYPES.includes(c.type) ? '🔊' : '#'} ${c.name}`;
   function renderDiscord(next = dc) {
     if (!adapter.discord) return;
     dc = next;
     const ok = dc?.status === 'ok';
-    for (const [id, name, on, label, active] of [['dcMute', 'mute', dc?.mute, 'Mute', 'Unmute'], ['qMute', 'mute', dc?.mute, 'Mute', 'Unmute'],
-      ['dcDeaf', 'deaf', dc?.deaf, 'Deafen', 'Undeafen'], ['qDeaf', 'deaf', dc?.deaf, 'Deafen', 'Undeafen']]) {
+    for (const [id, name, on, label, active] of [['qMute', 'mute', dc?.mute, 'Mute', 'Unmute'], ['qDeaf', 'deaf', dc?.deaf, 'Deafen', 'Undeafen']]) {
       const off = ok && on;
       $(id).disabled = !ok;
       $(id).innerHTML = icon(name, off);
@@ -406,50 +391,12 @@ export function mount(win, adapter) {
       $(id).setAttribute('aria-label', off ? active : label);
       $(id).className = off ? 'danger' : '';
     }
-    if (!ok) dcEditing = false;
-    $('dcVoice').textContent = ok ? (dc.voice ? `In voice: ${dc.voice.name}` : 'Not in a voice channel')
-      : dc?.status === 'unauthorized' ? 'Discord needs your permission.' : 'Discord is not running.';
     $('dcConnect').hidden = dc?.status !== 'unauthorized';
-    $('dcEdit').disabled = !ok;
-    $('dcEdit').replaceChildren(iconSpan(dcEditing ? 'check' : 'edit'), dcEditing ? 'Done' : 'Edit channels');
-    $('dcEdit').setAttribute('aria-pressed', dcEditing);
-    $('dcGuilds').hidden = !dcEditing;
-    $('dcGuilds').replaceChildren(...(dcEditing ? dcGuilds.map(g => el('button', {
-      className: g.id === dcGuild?.id ? 'on' : '', onclick: () => showGuild(g)
-    }, iconSpan('discord'), g.name)) : []));
-    const pinned = dc?.channels ?? [];
-    $('dcChannels').replaceChildren(...(dcEditing
-      ? dcList.map(c => el('button', {
-        textContent: dcLabel(c), className: pinned.some(p => p.id === c.id) ? 'on' : '',
-        onclick: () => discord('pin', { ...c, guild: dcGuild.name })
-      }))
-      : pinned.length ? pinned.map(c => el('button', {
-        className: dc?.voice?.id === c.id ? 'on' : '', disabled: !ok,
-        onclick: () => discord('open', { id: c.id })
-      }, dcLabel(c), el('small', { textContent: c.guild })))
-        : [empty('No channels yet. Tap "Edit channels".')]));
-  }
-  function showGuild(g) {
-    dcGuild = g;
-    dcList = [];
-    renderDiscord();
-    guard(async () => {
-      const list = await adapter.discord('channels', { guild: g.id });
-      if (dcGuild !== g) return;
-      dcList = list;
-      renderDiscord();
-    });
   }
   if (adapter.discord) {
-    $('dcMute').onclick = $('qMute').onclick = () => discord('mute');
-    $('dcDeaf').onclick = $('qDeaf').onclick = () => discord('deaf');
+    $('qMute').onclick = () => discord('mute');
+    $('qDeaf').onclick = () => discord('deaf');
     $('dcConnect').onclick = () => { discord('authorize'); toast('Confirm the request in Discord.'); };
-    $('dcEdit').onclick = () => guard(async () => {
-      // Erst umschalten, wenn die Server da sind, sonst hängt die Taste nach einem Fehler.
-      if (!dcEditing) dcGuilds = await adapter.discord('guilds');
-      dcEditing = !dcEditing;
-      renderDiscord();
-    });
     renderDiscord();
   } else {
     doc.querySelectorAll('[data-dc]').forEach(n => n.remove());

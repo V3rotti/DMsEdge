@@ -39,7 +39,7 @@ Ohne Foundry gehen die Befehle direkt an Syrinscape. Hörbar ist nur etwas, wenn
 
 ## Discord
 
-Mute, Deafen und Kanalwechsel über den Helfer, ohne Foundry. Einmalig: eigene App unter discord.com/developers anlegen, "Public Client" einschalten, Redirect `http://127.0.0.1` eintragen und die Client ID als `clientId` in `%APPDATA%\DMsEdge\discord.json` speichern. Ein Client Secret wird nicht gebraucht.
+Mute und Deafen (links in der Overview) über den Helfer, ohne Foundry. Einmalig: eigene App unter discord.com/developers anlegen, "Public Client" einschalten, Redirect `http://127.0.0.1` eintragen und die Client ID als `clientId` in `%APPDATA%\DMsEdge\discord.json` speichern. Ein Client Secret wird nicht gebraucht.
 
 ## iCUE-Widget
 
