@@ -1,5 +1,8 @@
 // Exalted Scenes: Stand lesen und Befehle ausführen, nur über dessen öffentliche API.
 const ID = 'exalted-scenes';
+
+// Nur Adressen übertragen: eingebettete data:-Bilder würden jeden Stand aufblähen.
+export const image = src => src && !src.startsWith('data:') ? new URL(src, window.location.href).href : null;
 const api = () => {
   const module = globalThis.game?.modules.get(ID);
   return module?.active === false ? null : module?.api ?? null;
@@ -14,7 +17,8 @@ export const setSlideshowPaused = value => { paused = value; };
 
 function readLists(es) {
   const read = {
-    scenes: es.scenes.getAll().map(s => ({ id: s.id, name: s.name, folder: s.folder ?? null, prepared: Boolean(s.preparation) })),
+    scenes: es.scenes.getAll().map(s => ({ id: s.id, name: s.name, folder: s.folder ?? null, prepared: Boolean(s.preparation),
+      thumb: image(s.background), video: s.bgType === 'video' })),
     folders: es.folders.getAll('scene').map(f => ({ id: f.id, name: f.name })),
     slideshows: es.slideshows.getAll().map(s => ({ id: s.id, name: s.name }))
   };

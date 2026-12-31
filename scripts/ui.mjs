@@ -104,6 +104,27 @@ export function mount(win, adapter) {
   const guard = async action => { try { await action(); } catch (e) { console.error('dmsedge', e); toast(e.message); } };
   const command = (op, args) => guard(() => adapter.command(op, args));
 
+  // --- Szenenkacheln ---
+  // Die Bildelemente bleiben erhalten, sonst wird bei jedem Antippen neu geladen.
+  const thumbs = new Map();
+  function thumbnail(key, src, video) {
+    if (!src || brokenImages.has(src)) return null;
+    let node = thumbs.get(key);
+    if (node?.getAttribute('src') !== src) {
+      node = el(video ? 'video' : 'img', video ? { muted: true, preload: 'metadata' } : { alt: '', loading: 'lazy' });
+      node.onerror = () => { brokenImages.add(src); node.closest('.shot')?.classList.remove('shot'); node.remove(); };
+      node.setAttribute('src', src);
+      thumbs.set(key, node);
+    }
+    return node;
+  }
+  // Mit Bild liegt der Name darauf, ohne Bild steht ein Symbol davor.
+  function sceneTile({ key, src, video, symbol, label, className = '', waiting, onclick }) {
+    const picture = thumbnail(key, src, video);
+    return el('button', { className: [className, picture && 'shot', waiting && 'waiting'].filter(Boolean).join(' '), onclick },
+      picture ?? iconSpan(waiting ? 'check' : symbol), el('span', { className: 'caption', textContent: label }));
+  }
+
   // --- Sounds ---
   const soundKey = s => `${s.kind}:${s.id}`;
   const recentKeys = () => { try { return JSON.parse(localStorage.getItem('dmsedge-recent')) ?? []; } catch { return []; } };
@@ -238,7 +259,9 @@ export function mount(win, adapter) {
     scenesShown = key;
     const tile = sc => {
       const waiting = sc.id === armedScene;
-      return el('button', {
+      return sceneTile({
+      key: `foundry:${sc.id}`, src: sc.thumb, symbol: 'scenes', waiting,
+      label: waiting ? `Activate? ${sc.name}` : sc.name,
       className: sc.active ? 'on' : '',
       // Zweimal tippen, damit die Spieler nicht versehentlich die Szene wechseln.
       onclick: () => {
@@ -249,16 +272,17 @@ export function mount(win, adapter) {
         else armTimer = setTimeout(() => { armedScene = null; renderScenes(); }, 3000);
         renderScenes();
       }
-    }, iconSpan(waiting ? 'check' : 'scenes'), waiting ? `Activate? ${sc.name}` : sc.name);
+      });
     };
     $('sceneList').replaceChildren(...(state.scenes.length ? state.scenes.map(tile) : [empty('No scenes.')]));
   }
 
   // Zweimal tippen, weil die Spieler das sofort sehen.
-  function armed(key, label, action, className = '', name = 'exalted') {
+  function armed(key, label, action, { className = '', symbol = 'exalted', thumb, video } = {}) {
     const waiting = esArmed === key;
-    return el('button', {
-      className,
+    return sceneTile({
+      key, src: thumb, video, symbol, waiting, className,
+      label: waiting ? `Show? ${label}` : label,
       onclick: () => {
         const confirmed = esArmed === key;
         clearTimeout(esTimer);
@@ -267,7 +291,7 @@ export function mount(win, adapter) {
         else esTimer = setTimeout(() => { esArmed = null; renderExalted(); }, 3000);
         renderExalted();
       }
-    }, iconSpan(waiting ? 'check' : name), waiting ? `Show? ${label}` : label);
+    });
   }
   function renderExalted() {
     const es = state.exalted;
@@ -295,7 +319,7 @@ export function mount(win, adapter) {
     }, iconSpan(g.id === 'prepared' ? 'star' : 'folder'), g.name)));
     const scenes = group ? es.scenes.filter(group.match).sort((a, b) => a.name.localeCompare(b.name)) : [];
     $('esScenes').replaceChildren(...(scenes.length
-      ? scenes.map(s => armed(`scene:${s.id}`, s.name, () => command('exaltedShow', { id: s.id }), s.id === es.live ? 'on' : ''))
+      ? scenes.map(s => armed(`scene:${s.id}`, s.name, () => command('exaltedShow', { id: s.id }), { className: s.id === es.live ? 'on' : '', thumb: s.thumb, video: s.video }))
       : [empty('No scenes.')]));
 
     const button = (label, op, name, className = '') => el('button', { className, onclick: () => command(op) }, iconSpan(name), label);
@@ -308,7 +332,7 @@ export function mount(win, adapter) {
         button('Stop sequence', 'sequenceStop', 'stop', 'danger'));
     } else {
       controls.push(button('Stop showing', 'exaltedStop', 'hide', 'danger'),
-        ...es.slideshows.map(s => armed(`show:${s.id}`, s.name, () => command('slideshowPlay', { id: s.id }), '', 'play')));
+        ...es.slideshows.map(s => armed(`show:${s.id}`, s.name, () => command('slideshowPlay', { id: s.id }), { symbol: 'play' })));
     }
     $('esControls').replaceChildren(...controls);
   }

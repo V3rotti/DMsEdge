@@ -17,7 +17,7 @@ const make = (id, name, hp, ac, flags = {}) => ({
 const base = make('a', 'Testdruide', 33, 15);
 const stale = make('s', 'Testdruide (Ratte)', 1, 10, { isPolymorphed: true, originalActor: 'a' });
 const bear = make('b', 'Testdruide (Braunbär)', 34, 11, { isPolymorphed: true, originalActor: 'a' });
-const scene = { id: '1', name: 'Testszene', active: true, tokens: [{ actor: base }] };
+const scene = { id: '1', name: 'Testszene', active: true, thumb: '../widget/resources/icon.svg', tokens: [{ actor: base }] };
 const stored = {};
 const game = window.game = {
   user: { isGM: true }, world: { title: 'Testwelt' }, combat: null,
@@ -43,7 +43,7 @@ const done = (text, change) => async () => {
 };
 window.exaltedModule = location.search.includes('noexalted') ? undefined : { active: true, api: {
   hooks: { SCENE_BROADCAST: 'exalted-scenes.sceneBroadcast', PRE_SCENE_DELETE: 'exalted-scenes.preSceneDelete' },
-  scenes: { getAll: list([{ id: 'x1', name: 'Tavern', folder: 'f1', preparation: {} }, { id: 'x2', name: 'Crater', folder: null }]) },
+  scenes: { getAll: list([{ id: 'x1', name: 'Tavern', folder: 'f1', preparation: {}, background: '../widget/resources/icon.svg' }, { id: 'x3', name: 'Broken', folder: 'f1', preparation: {}, background: '../missing.png' }, { id: 'x2', name: 'Crater', folder: null }]) },
   folders: { getAll: list([{ id: 'f1', name: 'Emberwood' }]) },
   slideshows: { getAll: list([{ id: 's1', name: 'Intro' }]),
     play: id => done('play ' + id, () => es.mode = 'slideshow')(), next: done('next'), previous: done('previous'),

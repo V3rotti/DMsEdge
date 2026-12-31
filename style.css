@@ -68,7 +68,15 @@ nav #dcMute, nav #dcDeaf { min-width: 72px; }
 .ic { display: inline-flex; flex-shrink: 0; }
 .emoji { font-size: 30px; line-height: 1; flex-shrink: 0; }
 img.status { width: 40px; height: 40px; }
+#sceneList, #esScenes { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 160px; }
+.grid button.shot { position: relative; padding: 0; justify-content: flex-end; border-width: 3px; }
+.grid button.shot.on { border-width: 6px; }
+.shot > img, .shot > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shot .caption { position: relative; width: 100%; padding: 4px 8px; background: rgba(0, 0, 0, .72); font-size: 20px; }
+.shot.waiting { border-color: var(--accent); }
+.shot.waiting .caption { background: var(--accent); color: #16130d; font-weight: 600; }
 @media (max-height: 560px) {
+  #sceneList, #esScenes { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-auto-rows: 100px; }
   .emoji { font-size: 22px; }
   .icon { width: 24px; height: 24px; }
   .discord-quick { width: 80px; }
