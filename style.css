@@ -33,6 +33,8 @@ section.on { display: flex; }
 .fighter .portrait { flex: 1; width: auto; min-height: 0; }
 .fighter .portrait > img { object-position: top; }
 .fighter .init { position: absolute; top: 4px; left: 18px; font-size: 40px; font-weight: 700; color: #fff; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+.fighter .noInit { position: absolute; top: 6px; left: 16px; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 8px; background: var(--danger); font-size: 18px; font-weight: 600; white-space: nowrap; z-index: 1; }
+.fighter .noInit .icon { width: 20px; height: 20px; }
 .fighter .life { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: #000; border-radius: 12px 0 0 12px; display: flex; align-items: flex-end; overflow: hidden; }
 .fighter .life i { width: 100%; background: var(--good); }
 .fighter .life i.low { background: var(--danger); }
@@ -92,10 +94,23 @@ section.on { display: flex; }
 #fxText { overflow-y: auto; min-height: 0; white-space: pre-line; line-height: 1.4; }
 .dock { display: flex; gap: 10px; height: 176px; flex-shrink: 0; }
 .tile { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-width: 0; }
-.turn { display: flex; gap: 12px; flex: 2; }
-.turn > div { flex: 1; min-width: 0; }
+.turn { display: flex; gap: 8px; flex: 3; }
+.turnInfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+#turnFaces { flex: 1; min-height: 0; display: flex; gap: 8px; }
+.face { flex: 1; min-width: 0; min-height: 0; justify-content: flex-start; align-items: stretch; gap: 10px; padding: 4px; text-align: left; }
+.face.now { flex: 1.25; border-color: var(--accent); background: #3a2f1c; }
+.turn .face .portrait { width: 88px; min-height: 0; align-self: stretch; }
+.face.soon .portrait { width: 70px; }
+.face .portrait > img { object-position: top; }
+.face .initials { font-size: 26px; }
+.face .ac { display: none; }
+.face > span { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.face strong { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.15; }
+.turn .face strong { font-size: 24px; }
 .turn strong, .scene strong { display: block; font-size: 30px; }
-.turn button { width: 220px; }
+.turn > button { width: 130px; flex-direction: column; padding: 4px; }
+.turn > #quickPrevious { width: 64px; }
+.turn > #quickRollNPC, .turn > #quickRollAll { width: 100px; font-size: 18px; }
 .quick { flex: 3; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; }
 #nowPlaying { grid-column: 1 / -1; min-width: 0; min-height: 0; }
 #nowPlaying small, .scene small { display: block; font-size: 18px; color: var(--mute); }
@@ -152,7 +167,11 @@ img.status { width: 32px; height: 32px; flex-shrink: 0; padding: 3px; border-rad
   .card .hp { font-size: 26px; }
   .passives { font-size: 22px; }
   .turn strong, .scene strong { font-size: 22px; }
-  .turn button { width: 140px; }
+  .turn > button { width: 76px; font-size: 16px; }
+  .turn > #quickPrevious { width: 44px; }
+  .turn > #quickRollNPC, .turn > #quickRollAll { width: 64px; font-size: 14px; }
+  .turn .face .portrait, .turn .face.soon .portrait { width: 44px; }
+  .turn .face strong { font-size: 18px; }
 }
 .empty { color: var(--mute); padding: 24px; }
 #round { font-size: 30px; text-align: center; }

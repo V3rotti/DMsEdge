@@ -196,6 +196,9 @@ export const commands = {
   previousTurn: () => activeCombat().previousTurn(),
   nextRound: () => activeCombat().nextRound(),
   startCombat: () => activeCombat().startCombat(),
+  // Wie die Knöpfe im Tracker: nur wer noch keine Initiative hat, würfelt.
+  rollAll: async () => { await activeCombat().rollAll(); },
+  rollNPC: async () => { await activeCombat().rollNPC(); },
   previousRound: () => activeCombat().previousRound(),
   // Nicht endCombat(): das fragt in Foundry nach, was man am Edge nicht sieht.
   endCombat: async () => { await activeCombat().delete(); },

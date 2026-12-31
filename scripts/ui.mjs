@@ -14,7 +14,10 @@ const PAGE = `<nav><strong>DMsEdge</strong>
     <div class="cards" id="members"></div>
     <div class="dock">
       <div class="tile turn">
-        <div><small id="turnRound">Combat</small><strong id="turnNow">–</strong><span id="turnNext"></span></div>
+        <button id="quickPrevious" data-icon="previous" title="Previous turn" aria-label="Previous turn"></button>
+        <div class="turnInfo"><small id="turnRound">Combat</small><div id="turnFaces"></div></div>
+        <button id="quickRollNPC" data-icon="dice">Roll NPCs</button><button id="quickRollAll" data-icon="dice">Roll all</button>
+        <button id="quickStart" data-icon="play" class="primary">Start</button>
         <button id="quickNext" data-icon="next" class="primary">Next turn</button></div>
       <div class="tile quick"><div id="nowPlaying"><small>Now playing</small><strong id="nowMood">–</strong></div>
         <button data-sound="stopAll" data-icon="stop" class="danger">Stop all</button>
@@ -33,6 +36,7 @@ const PAGE = `<nav><strong>DMsEdge</strong>
   </section>
   <section id="combat">
     <div class="side">
+      <button id="rollAll" data-icon="dice">Roll all</button><button id="rollNPC" data-icon="dice">Roll NPCs</button>
       <button id="previousTurn" data-icon="previous">Previous</button><button id="previousRound" data-icon="round">Previous round</button>
       <button id="endCombat" data-icon="stop" class="danger">End combat</button></div>
     <div class="carousel" id="combatants"></div>
@@ -83,6 +87,7 @@ export function mount(win, adapter) {
   let esTimer;
   let esShown = null;
   let combatShown = null;
+  let turnShown = null;
   let endArmed = null;
   const brokenImages = new Set();
 
@@ -264,17 +269,33 @@ export function mount(win, adapter) {
   function renderOverview() {
     $('members').replaceChildren(...(state.party.length ? state.party.map(memberCard)
       : [empty(state === OFFLINE ? 'Foundry is not connected. Sounds still work.' : 'No player has an assigned character.')]));
-    const combat = state.combat?.started ? state.combat : null;
-    const list = combat?.combatants ?? [];
-    const at = list.findIndex(c => c.current);
-    const next = at < 0 ? null : [...list.slice(at + 1), ...list.slice(0, at + 1)].find(c => !c.defeated);
-    $('turnRound').textContent = combat ? `Round ${combat.round}` : 'Combat';
-    $('turnNow').textContent = list[at]?.name ?? 'No combat';
-    $('turnNext').textContent = next ? `Up next: ${next.name}` : '';
-    $('quickNext').disabled = !combat;
+    renderTurn();
     $('activeScene').textContent = state.scenes.find(s => s.active)?.name ?? '–';
     $('liveExalted').textContent = state.exalted?.scenes.find(s => s.id === state.exalted.live)?.name ?? '–';
     renderNowPlaying();
+  }
+
+  const unrolled = list => list.filter(c => c.initiative === null || c.initiative === undefined).length;
+  // Verkleinerte Fassung des Kampf-Reiters: wer ist dran, wer kommt danach, und die passenden Knöpfe.
+  function renderTurn() {
+    const combat = state.combat;
+    const list = combat?.combatants ?? [];
+    const started = Boolean(combat?.started);
+    const open = unrolled(list);
+    const at = started ? list.findIndex(c => c.current) : -1;
+    const next = at < 0 ? null : [...list.slice(at + 1), ...list.slice(0, at + 1)].find(c => !c.defeated);
+    $('turnRound').textContent = [started ? `Round ${combat.round}` : 'Combat', open && `${open} without initiative`].filter(Boolean).join(' · ');
+    for (const [id, show] of [['quickPrevious', started], ['quickNext', started], ['quickStart', combat && !started && list.length > 0],
+      ['quickRollAll', open > 0], ['quickRollNPC', open > 0]]) $(id).hidden = !show;
+    const key = JSON.stringify([list[at] ?? null, next ?? null, started, list.length]);
+    if (key === turnShown) return;
+    turnShown = key;
+    const face = (c, label, className) => el('button', { className: `face ${className}`, onclick: () => c.uuid && openConditions(c.uuid) },
+      portrait(c), el('span', {}, el('small', { textContent: label }), el('strong', { textContent: c.name }),
+        el('span', { textContent: c.hp ? hpText(c.hp) : '' })));
+    $('turnFaces').replaceChildren(...(list[at]
+      ? [face(list[at], 'Now', 'now'), next ? face(next, 'Up next', 'soon') : null].filter(Boolean)
+      : [el('strong', { textContent: list.length ? `${list.length} combatants` : 'No combat' })]));
   }
 
   // Der Kämpfer am Zug steht in der Mitte, davor die vergangenen Züge, danach die kommenden.
@@ -289,6 +310,7 @@ export function mount(win, adapter) {
     $('startCombat').disabled = !combat || started;
     $('startCombat').hidden = started;
     $('endCombat').disabled = !combat;
+    for (const id of ['rollAll', 'rollNPC']) $(id).disabled = !unrolled(list);
     if (!combat) disarmEnd();
     for (const [id, op, symbol, label] of [['hideTurn', 'toggleHidden', 'hide', now?.hidden ? 'Reveal' : 'Hide'],
       ['defeatTurn', 'toggleDefeated', 'stopOne', now?.defeated ? 'Revive' : 'Defeated']]) {
@@ -318,7 +340,9 @@ export function mount(win, adapter) {
     const fill = el('i', { className: pct <= 33 ? 'low' : '' });
     fill.style.height = `${pct}%`;
     const face = portrait({ ...c, ac: c.ac ?? null });
-    face.append(el('span', { className: 'init' }, String(c.initiative ?? '–')), ...(c.hp ? [el('span', { className: 'life' }, fill)] : []));
+    const rolled = c.initiative !== null && c.initiative !== undefined;
+    face.append(rolled ? el('span', { className: 'init' }, String(c.initiative)) : el('span', { className: 'noInit' }, iconSpan('dice'), 'Not rolled'),
+      ...(c.hp ? [el('span', { className: 'life' }, fill)] : []));
     return el('button', {
       className: ['fighter', c.current && 'current', c.defeated && 'defeated', c.hidden && 'hiddenFighter'].filter(Boolean).join(' '),
       onclick: () => c.uuid && openConditions(c.uuid)
@@ -536,7 +560,8 @@ export function mount(win, adapter) {
   };
   doc.querySelectorAll('[data-sound]').forEach(b => b.onclick = soundActions[b.dataset.sound]);
   $('stopMode').onclick = () => { stopMode = !stopMode; $('stopMode').setAttribute('aria-pressed', stopMode); };
-  for (const op of ['startCombat', 'nextTurn', 'previousTurn', 'nextRound', 'previousRound']) $(op).onclick = () => command(op);
+  for (const op of ['startCombat', 'nextTurn', 'previousTurn', 'nextRound', 'previousRound', 'rollAll', 'rollNPC']) $(op).onclick = () => command(op);
+  for (const [id, op] of [['quickStart', 'startCombat'], ['quickPrevious', 'previousTurn'], ['quickRollAll', 'rollAll'], ['quickRollNPC', 'rollNPC']]) $(id).onclick = () => command(op);
   $('quickNext').onclick = () => command('nextTurn');
   $('condClose').onclick = () => $('conditions').close();
   $('fxClose').onclick = () => $('effect').close();
