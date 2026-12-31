@@ -125,13 +125,25 @@ async function conditionInfo({ uuid, statusId }) {
 
 async function removeCondition({ uuid, statusId }) {
   const actor = await findTarget(uuid);
-  // Erschöpfung ist in dnd5e eine Stufe am Charakter, nicht nur ein Effekt.
+  // Erschöpfung ist in dnd5e eine Stufe am Charakter. Den Effekt räumt das System danach selbst weg.
   if (statusId === 'exhaustion' && actor.system?.attributes?.exhaustion) {
     await actor.update({ 'system.attributes.exhaustion': 0 });
-  } else {
-    await actor.toggleStatusEffect(statusId, { active: false });
+    return { removed: [] };
   }
-  if (actor.statuses?.has(statusId)) throw new Error('Still active through another effect. Remove it in Foundry.');
+  await actor.toggleStatusEffect(statusId, { active: false });
+  // Foundry entfernt damit nur den Status selbst, nicht die Effekte von Zaubern oder Gegenständen.
+  const carrying = () => [...(actor.appliedEffects ?? actor.effects ?? [])].filter(e => e.statuses?.has(statusId));
+  const removed = [];
+  for (const effect of carrying()) {
+    // Ein Effekt kann beim Löschen eines anderen schon mit verschwunden sein.
+    if (!carrying().includes(effect)) continue;
+    // Effekte eines Gegenstands werden nur abgeschaltet, sonst fehlt er am Gegenstand.
+    if (effect.parent === actor) await effect.delete();
+    else await effect.update({ disabled: true });
+    removed.push(effect.name);
+  }
+  if (actor.statuses?.has(statusId)) throw new Error('Still active. Remove it in Foundry.');
+  return { removed };
 }
 
 export function snapshot() {

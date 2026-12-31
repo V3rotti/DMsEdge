@@ -57,12 +57,22 @@ window.exaltedModule = location.search.includes('noexalted') ? undefined : { act
 window.CONFIG = { statusEffects: Object.fromEntries(Array.from({ length: 60 }, (_, i) => i ? [`s${i}`, { id: `s${i}`, name: `Condition number ${i}`, img: '../widget/resources/icon.svg' }] : ['prone', { id: 'prone', name: 'Liegend', img: '../widget/resources/icon.svg' }])) };
 window.canvas = { scene };
 // Zustände am Testcharakter samt Regelseite und auslösendem Effekt.
+// Wie in Foundry: toggleStatusEffect entfernt nur den reinen Status, nicht den Zaubereffekt.
+const manual = new Set(['prone']);
+const effect = (name, statuses, description) => ({
+  name, statuses: new Set(statuses), description, parent: base,
+  delete: async () => { log('delete ' + name); base.effects = base.effects.filter(e => e.name !== name); sync(); }
+});
+const sync = () => {
+  base.statuses = new Set([...manual, ...base.effects.flatMap(e => [...e.statuses])]);
+  Hooks.call('updateActor');
+};
+base.effects = [effect('Hold Person', ['s1'], '<p>The target is held.</p>')];
 base.statuses = new Set(['prone', 's1']);
-base.effects = [{ name: 'Hold Person', statuses: new Set(['s1']), description: '<p>The target is held.</p>' }];
 base.toggleStatusEffect = async (id, { active } = {}) => {
   log(`toggle ${id} ${active}`);
-  base.statuses[active ?? !base.statuses.has(id) ? 'add' : 'delete'](id);
-  Hooks.call('updateActor');
+  manual[active ?? !manual.has(id) ? 'add' : 'delete'](id);
+  sync();
 };
 CONFIG.statusEffects.prone.reference = 'Rules.prone';
 window.fromUuid = async uuid => uuid === 'Rules.prone'

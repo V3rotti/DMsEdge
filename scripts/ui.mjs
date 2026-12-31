@@ -204,8 +204,10 @@ export function mount(win, adapter) {
     if (tap?.key === key) {
       tap = null;
       return guard(async () => {
-        await adapter.command('removeCondition', { uuid, statusId: status.id });
-        toast(`${status.name} removed`);
+        const result = await adapter.command('removeCondition', { uuid, statusId: status.id });
+        // Mit einem Zaubereffekt können weitere Zustände verschwinden, deshalb nennen.
+        const also = (result?.removed ?? []).filter(name => name !== status.name);
+        toast(`${status.name} removed${also.length ? ` (${also.join(', ')})` : ''}`);
       });
     }
     tap = { key, timer: win.setTimeout(() => { tap = null; showCondition(uuid, status); }, DOUBLE_TAP) };
