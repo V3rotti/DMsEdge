@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { loadConfig, writeJson, dataDir } from './config.mjs';
+import { loadConfig, readJson, writeJson, dataDir } from './config.mjs';
 
 const URL_RE = /^https:\/\/syrinscape\.com\/online\/frontend-api\/(moods|elements)\/(\d+)\/(play|stop)\/\?auth_token=([0-9a-f]+)/i;
 
@@ -72,7 +72,9 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Ein erneuerter Token darf nicht durch den alten aus dem Stream Deck ersetzt werden.
   if (!cfg.syrinscapeToken || process.argv.includes('--token')) cfg.syrinscapeToken = token;
   writeJson('config.json', cfg);
-  writeJson('soundboard.json', sounds);
+  // Von Hand gesetzte Symbole überleben einen erneuten Import.
+  const icons = new Map(readJson('soundboard.json', []).filter(s => s.icon).map(s => [`${s.kind}:${s.id}`, s.icon]));
+  writeJson('soundboard.json', sounds.map(s => ({ ...s, ...(icons.has(`${s.kind}:${s.id}`) && { icon: icons.get(`${s.kind}:${s.id}`) }) })));
   const groups = Object.entries(Object.groupBy(sounds, s => s.group))
     .map(([g, list]) => `  ${g}: ${list.length}`);
   console.log(`${sounds.length} Sounds importiert nach ${dataDir}\n${groups.join('\n')}`);

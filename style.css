@@ -16,7 +16,7 @@ section.on { display: flex; }
 .side { display: flex; flex-direction: column; gap: 8px; width: 190px; overflow-y: auto; }
 .side button { flex: 1 0 auto; }
 .side.wide { width: 320px; }
-.grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: 100px; gap: 8px; overflow-y: auto; align-content: start; }
+.grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: minmax(100px, max-content); gap: 8px; overflow-y: auto; align-content: start; }
 .list { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .row { display: flex; align-items: center; gap: 16px; text-align: left; flex-shrink: 0; }
 .row.current { border-color: var(--accent); background: #3a2f1c; }

@@ -27,5 +27,5 @@ export function parseSoundboard(text) {
   const valid = s => typeof s?.name === 'string' && typeof s.group === 'string'
     && ['moods', 'elements'].includes(s.kind) && Number.isInteger(s.id);
   if (!Array.isArray(list) || !list.every(valid)) throw new Error('This is not a DMsEdge soundboard.json.');
-  return list.map(({ group, name, kind, id }) => ({ group, name, kind, id }));
+  return list.map(({ group, name, kind, id, icon }) => ({ group, name, kind, id, ...(typeof icon === 'string' && { icon }) }));
 }

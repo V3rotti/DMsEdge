@@ -326,7 +326,9 @@ export function mount(win, adapter) {
     $('condList').replaceChildren(...state.statuses.map(st => el('button', {
       className: actor.conditions.includes(st.id) ? 'on' : '',
       onclick: () => command('toggleCondition', { uuid: actor.uuid, statusId: st.id })
-    }, st.img ? el('img', { className: 'status', src: st.img, alt: '' }) : null, st.name)));
+    }, st.img && !brokenImages.has(st.img)
+      ? el('img', { className: 'status', src: st.img, alt: '', onerror: e => { brokenImages.add(st.img); e.target.remove(); } })
+      : null, st.name)));
   }
 
   // --- Discord (nur mit Helfer) ---
@@ -386,8 +388,9 @@ export function mount(win, adapter) {
     $('dcDeaf').onclick = $('qDeaf').onclick = () => discord('deaf');
     $('dcConnect').onclick = () => { discord('authorize'); toast('Confirm the request in Discord.'); };
     $('dcEdit').onclick = () => guard(async () => {
+      // Erst umschalten, wenn die Server da sind, sonst hängt die Taste nach einem Fehler.
+      if (!dcEditing) dcGuilds = await adapter.discord('guilds');
       dcEditing = !dcEditing;
-      if (dcEditing) dcGuilds = await adapter.discord('guilds');
       renderDiscord();
     });
     renderDiscord();

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const dist = path.join(here, 'dist', 'DMsEdge');
-const source = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/^export /gm, '').replace(/^import .*$/gm, '');
+const source = file => fs.readFileSync(path.join(root, file), 'utf8').replace(/^export /gm, '').replace(/^import [\s\S]*?;$/gm, '');
 
 const start = `
   let connection = null;

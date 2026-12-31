@@ -28,17 +28,21 @@ const ICONS = {
 export const icon = (name, off) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}${off ? '<path d="M3 3l18 18"/>' : ''}</svg>`;
 
 // Erste passende Regel gewinnt, das Genauere steht vorn. Ein "icon" in soundboard.json hat Vorrang.
+// \b verhindert Treffer mitten im Wort ("Forest" ist keine Rast, "Knight" keine Nacht).
 const RULES = [
-  [/dracolich|dragon/, '🐉'], [/death knight|undead|crypt/, '💀'], [/portal/, '🌀'], [/mage|magic|mythical/, '🧙'],
+  [/dracolich|dragon/, '🐉'], [/death knight|undead|crypt/, '💀'], [/portal/, '🌀'], [/\b(arch)?mage|magic|mythical/, '🧙'],
   [/boss|epic/, '👑'], [/ambush/, '🗡️'], [/chase|followed|hunted/, '🏃'], [/monster|nester/, '👹'],
   [/drum/, '🥁'], [/fight|encounter/, '⚔️'], [/aftermath/, '🩸'], [/tavern/, '🍺'], [/market|crowd|urban|social/, '🏘️'],
-  [/campfire|shelter|rest/, '🔥'], [/flood/, '🌊'], [/storm/, '⛈️'], [/horror|haze/, '🌫️'], [/night/, '🌙'],
-  [/day|calm|peace/, '☀️'], [/road/, '🛤️'], [/wild|nature|wood/, '🌲'], [/tunnel|underground|ruins|lair/, '🕳️'],
+  [/campfire|shelter|\brest\b/, '🔥'], [/flood/, '🌊'], [/storm/, '⛈️'], [/horror|haze/, '🌫️'], [/\bnight/, '🌙'],
+  [/\bday|calm|peace/, '☀️'], [/\broads?\b/, '🛤️'], [/\bwild|nature|forest|\bwoods?\b/, '🌲'], [/tunnel|underground|ruins|\blair/, '🕳️'],
   [/dark|ominous|tension|something|suspense/, '👁️'], [/street|city|outpost/, '🏚️'], [/jingle|music/, '🎵']
 ];
 export const soundIcon = s => {
-  const name = s.name.toLowerCase();
+  const name = String(s.name ?? '').toLowerCase();
   return s.icon ?? RULES.find(([rule]) => rule.test(name))?.[1] ?? (s.kind === 'elements' ? '🔊' : '🎵');
 };
-export const groupIcon = name => ({ ruins: '🏚️', combat: '⚔️', wilds: '🌲', emberwood: '🏘️', syrinscape: '🎵', underground: '🕳️', archiv: '🗄️' })[name.toLowerCase()]
-  ?? (/level/i.test(name) ? '🗼' : '📁');
+export const groupIcon = group => {
+  const name = String(group ?? '').toLowerCase();
+  return { ruins: '🏚️', combat: '⚔️', wilds: '🌲', emberwood: '🏘️', syrinscape: '🎵', underground: '🕳️', archiv: '🗄️' }[name]
+    ?? (name.includes('level') ? '🗼' : '📁');
+};

@@ -5,6 +5,11 @@ $ErrorActionPreference = 'Stop'
 $node = (Get-Command node -ErrorAction Stop).Source
 $repo = Split-Path $PSScriptRoot -Parent
 
+# Ein laufender Helfer muss weg, sonst liefert der alte Prozess die neuen Dateien aus.
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" |
+  Where-Object { $_.CommandLine -like "*$Target\helper\server.mjs*" } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Confirm:$false }
+
 # Außerhalb von OneDrive, damit nichts synchronisiert oder gesperrt wird.
 New-Item -ItemType Directory -Force "$Target\helper", "$Target\scripts" | Out-Null
 Copy-Item "$PSScriptRoot\*.mjs", "$PSScriptRoot\page.html", "$PSScriptRoot\package.json" "$Target\helper" -Force
