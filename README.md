@@ -47,7 +47,7 @@ Mute und Deafen (links in der Overview) über den Helfer, ohne Foundry. Einmalig
 
 ## iCUE-Widget
 
-Der Pfeil rechts in der Kopfzeile blättert zur nächsten iCUE-Seite, weil Wischen über dem Widget nicht bei iCUE ankommt. Dafür in den iCUE-Geräteeinstellungen die Tastenkombination für die nächste Seite auf Strg+Alt+Umschalt+Rechts legen (oder `pageHotkey` in `%APPDATA%\DMsEdge\config.json` an die eigene anpassen).
+Der Pfeil rechts in der Kopfzeile blättert zur nächsten iCUE-Seite, weil Wischen über dem Widget nicht bei iCUE ankommt. Dafür in den iCUE-Geräteeinstellungen die Tastenkombination für die nächste Seite auf Strg+Umschalt+Rechts legen (oder `pageHotkey` in `%APPDATA%\DMsEdge\config.json` an die eigene anpassen).
 
 `widget/dist/dmsedge.icuewidget` in iCUE über "+" importieren und in den Widget-Einstellungen den
 Kopplungsschlüssel eintragen. Der Helfer muss laufen. Neu bauen: `node widget/build.mjs`, dann

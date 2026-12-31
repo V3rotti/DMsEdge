@@ -27,7 +27,7 @@ export function loadConfig() {
   cfg.port ??= 47800;
   cfg.syrinscapeToken ??= '';
   // Muss zur Tastenkombination für "nächste Seite" in iCUE passen.
-  cfg.pageHotkey ||= 'ctrl+alt+shift+right';
+  cfg.pageHotkey ||= 'ctrl+shift+right';
   cfg.pairingKey ||= crypto.randomBytes(9).toString('base64url');
   writeJson('config.json', cfg);
   return cfg;
