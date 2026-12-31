@@ -4,7 +4,7 @@ import { icon, soundIcon, groupIcon } from './icons.mjs';
 const PAGE = `<nav><strong>DMsEdge</strong>
   <button data-tab="overview" data-icon="overview" class="on">Overview</button><button data-tab="combat" data-icon="combat">Combat</button>
   <button data-tab="sound" data-icon="audio">Audio</button><button data-tab="scenes" data-icon="scenes">Scenes</button><button data-tab="exalted" data-icon="exalted">Exalted</button><button data-tab="discord" data-icon="discord" data-dc>Discord</button>
-  <span id="status"></span><button id="dcMute" data-dc></button><button id="dcDeaf" data-dc></button><button id="full" data-icon="full">Fullscreen</button></nav>
+  <span id="status"></span><button id="full" data-icon="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
     <div class="side discord-quick" data-dc>
@@ -43,6 +43,7 @@ const PAGE = `<nav><strong>DMsEdge</strong>
   </section>
   <section id="discord" data-dc>
     <div class="side wide"><div id="dcVoice"></div>
+      <button id="dcMute"></button><button id="dcDeaf"></button>
       <button id="dcConnect" data-icon="link" class="primary">Connect Discord</button>
       <button id="dcEdit" aria-pressed="false">Edit channels</button></div>
     <div class="side wide" id="dcGuilds"></div>
@@ -75,6 +76,7 @@ export function mount(win, adapter) {
   let armTimer;
   let toastTimer;
   let shownTurn = null;
+  let sceneFolder = null;
   let dc = null;
   let dcEditing = false;
   let dcGuild = null;
@@ -260,8 +262,14 @@ export function mount(win, adapter) {
   }
 
   let scenesShown = null;
+  // Ordner und Szenen wie in Foundry: je Ordner alphabetisch oder in der Reihenfolge von Hand.
+  const inOrder = mode => (a, b) => mode === 'm' ? a.sort - b.sort : a.name.localeCompare(b.name);
   function renderScenes() {
-    const key = JSON.stringify([state.scenes, armedScene]);
+    const folders = state.folders ?? [];
+    const byId = new Map(folders.map(f => [f.id, f]));
+    const current = byId.get(sceneFolder) ?? null;
+    const here = item => (byId.has(item) ? item : null) === (current?.id ?? null);
+    const key = JSON.stringify([state.scenes, folders, armedScene, current?.id]);
     if (key === scenesShown) return;
     scenesShown = key;
     const tile = sc => {
@@ -281,7 +289,19 @@ export function mount(win, adapter) {
       }
       });
     };
-    $('sceneList').replaceChildren(...(state.scenes.length ? state.scenes.map(tile) : [empty('No scenes.')]));
+    const open = id => { sceneFolder = id; renderScenes(); };
+    // Ordner auf dem Weg zur aktiven Szene sind markiert.
+    const active = new Set();
+    for (let f = byId.get(state.scenes.find(s => s.active)?.folder); f && !active.has(f.id); f = byId.get(f.parent)) active.add(f.id);
+    const folderTile = f => el('button', { className: active.has(f.id) ? 'folder on' : 'folder', onclick: () => open(f.id) },
+      iconSpan('folder'), el('span', { className: 'caption', textContent: f.name }));
+    const back = current && el('button', { className: 'folder', onclick: () => open(current.parent) },
+      iconSpan('previous'), el('span', { className: 'caption', textContent: byId.get(current.parent)?.name ?? 'All scenes' }));
+    const tiles = [
+      ...folders.filter(f => here(f.parent)).sort(inOrder(current?.sorting)).map(folderTile),
+      ...state.scenes.filter(s => here(s.folder)).sort(inOrder(current?.sorting)).map(tile)
+    ];
+    $('sceneList').replaceChildren(...(back ? [back] : []), ...(tiles.length ? tiles : [empty('No scenes.')]));
   }
 
   // Zweimal tippen, weil die Spieler das sofort sehen.
@@ -356,10 +376,11 @@ export function mount(win, adapter) {
     $('condTitle').textContent = actor.name;
     $('condList').replaceChildren(...state.statuses.map(st => el('button', {
       className: actor.conditions.includes(st.id) ? 'on' : '',
+      title: st.name,
       onclick: () => command('toggleCondition', { uuid: actor.uuid, statusId: st.id })
     }, st.img && !brokenImages.has(st.img)
       ? el('img', { className: 'status', src: st.img, alt: '', onerror: e => { brokenImages.add(st.img); e.target.remove(); } })
-      : null, st.name)));
+      : null, el('span', { className: 'clamp', textContent: st.name }))));
   }
 
   // --- Discord (nur mit Helfer) ---
@@ -450,6 +471,11 @@ export function mount(win, adapter) {
   for (const op of ['startCombat', 'nextTurn', 'previousTurn', 'nextRound']) $(op).onclick = () => command(op);
   $('quickNext').onclick = () => command('nextTurn');
   $('condClose').onclick = () => $('conditions').close();
+  // Antippen neben dem Fenster schließt es.
+  $('conditions').onclick = e => {
+    const box = $('conditions').getBoundingClientRect();
+    if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) $('conditions').close();
+  };
   $('full').onclick = () => doc.documentElement.requestFullscreen();
 
   loadSounds();

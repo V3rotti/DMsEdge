@@ -23,7 +23,7 @@ function statusIcon(src) {
 function music() {
   const storage = globalThis.syrinscapeControl?.storage;
   if (!storage?.playingMoods) return null;
-  return storage.playingMoods.map(id => ({ id: Number(id), name: storage.soundData?.get(id)?.name ?? null }));
+  return storage.playingMoods.map(id => ({ id: Number(id), name: storage.soundData?.get(`m:${id}`)?.name ?? null }));
 }
 
 function actorData(actor) {
@@ -102,8 +102,10 @@ export function snapshot() {
     party: party().map(memberData),
     statuses: statuses.map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id), img: statusIcon(s.img ?? s.icon) })),
     scenes: game.scenes.contents
-      .map(s => ({ id: s.id, name: s.name, active: s.active, thumb: image(s.thumb) }))
+      .map(s => ({ id: s.id, name: s.name, active: s.active, thumb: image(s.thumb), folder: s.folder?.id ?? null, sort: s.sort }))
       .sort((a, b) => a.name.localeCompare(b.name)),
+    folders: (game.folders?.filter(f => f.type === 'Scene') ?? [])
+      .map(f => ({ id: f.id, name: f.name, parent: f.folder?.id ?? null, sort: f.sort, sorting: f.sorting })),
     exalted: exaltedState(),
     music: music()
   };

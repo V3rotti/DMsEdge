@@ -17,13 +17,15 @@ const make = (id, name, hp, ac, flags = {}) => ({
 const base = make('a', 'Testdruide', 33, 15);
 const stale = make('s', 'Testdruide (Ratte)', 1, 10, { isPolymorphed: true, originalActor: 'a' });
 const bear = make('b', 'Testdruide (Braunbär)', 34, 11, { isPolymorphed: true, originalActor: 'a' });
-const scene = { id: '1', name: 'Testszene', active: true, thumb: '../widget/resources/icon.svg', tokens: [{ actor: base }] };
+const inner = { id: '2', name: 'Keller', active: false, folder: { id: 'd2' }, sort: 0 };
+const scene = { id: '1', name: 'Testszene', active: true, folder: { id: 'd1' }, sort: 0, thumb: '../widget/resources/icon.svg', tokens: [{ actor: base }] };
 const stored = {};
 const game = window.game = {
   user: { isGM: true }, world: { title: 'Testwelt' }, combat: null,
   users: [{ isGM: true }, { isGM: false, character: base }],
   actors: [base, stale], i18n: { localize: x => x },
-  scenes: { active: scene, contents: [scene], get: () => scene },
+  scenes: { active: scene, contents: [scene, inner], get: () => scene },
+  folders: [{ id: 'd1', name: 'Emberwood', type: 'Scene', folder: null, sort: 0, sorting: 'a' }, { id: 'd2', name: 'Unten', type: 'Scene', folder: { id: 'd1' }, sort: 0, sorting: 'a' }],
   modules: { get: id => id === 'exalted-scenes' ? window.exaltedModule : (game.mod ??= {}) },
   settings: {
     register: (_, k, d) => stored[k] ??= localStorage.getItem('h-' + k) ?? d.default,
@@ -55,7 +57,7 @@ window.exaltedModule = location.search.includes('noexalted') ? undefined : { act
 window.CONFIG = { statusEffects: Object.fromEntries(Array.from({ length: 60 }, (_, i) => i ? [`s${i}`, { id: `s${i}`, name: `Condition number ${i}`, img: '../widget/resources/icon.svg' }] : ['prone', { id: 'prone', name: 'Liegend', img: '../widget/resources/icon.svg' }])) };
 window.canvas = { scene };
 window.ui = { notifications: { warn: log } };
-window.syrinscapeControl = { storage: { playingMoods: [5], soundData: { get: () => ({ name: 'Test Mood' }) } }, utils: Object.fromEntries(['playMood', 'stopMood', 'playElement', 'stopElement', 'stopAll', 'setVolume']
+window.syrinscapeControl = { storage: { playingMoods: [5], soundData: { get: key => key === 'm:5' ? { name: 'Test Mood' } : undefined } }, utils: Object.fromEntries(['playMood', 'stopMood', 'playElement', 'stopElement', 'stopAll', 'setVolume']
   .map(n => [n, async (...a) => (log(n + ' ' + JSON.stringify(a)), true)])) };
 window.transform = on => { scene.tokens = [{ actor: on ? bear : base }]; Hooks.call('updateToken'); };
 await import('../scripts/main.mjs');

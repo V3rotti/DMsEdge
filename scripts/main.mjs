@@ -46,7 +46,7 @@ Hooks.once('ready', () => {
   game.modules.get(ID).api = { open };
   const events = ['createCombat', 'updateCombat', 'deleteCombat', 'createCombatant', 'updateCombatant', 'deleteCombatant',
     'createActor', 'updateActor', 'deleteActor', 'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect',
-    'createItem', 'updateItem', 'deleteItem', 'createScene', 'updateScene', 'deleteScene',
+    'createItem', 'updateItem', 'deleteItem', 'createScene', 'updateScene', 'deleteScene', 'createFolder', 'updateFolder', 'deleteFolder',
     'createToken', 'updateToken', 'deleteToken', 'updateActorDelta', 'canvasReady', 'updateUser', 'deleteUser',
     'renderCombatTracker', 'syrinscapeMoodChanged', 'dmsedge.iconsReady'];
   for (const name of events) Hooks.on(name, refresh);
