@@ -19,7 +19,7 @@ const start = `
     connection?.close();
     connection = connectHelper(window, mount, { url: 'ws://127.0.0.1:47800/ui', key, noFullscreen: true });
   }
-  window.icueEvents = { onICUEInitialized: start, onDataUpdated: start };
+  icueEvents = { onICUEInitialized: start, onDataUpdated: start };
   if (typeof iCUE_initialized !== 'undefined' && iCUE_initialized) start();
   // Ohne iCUE (Test im Browser) direkt starten.
   if (typeof iCUE === 'undefined') start();
@@ -27,7 +27,7 @@ const start = `
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, 'resources'), { recursive: true });
-fs.writeFileSync(path.join(dist, 'dmsedge.js'), `(() => {\n'use strict';\n${source('scripts/ui.mjs')}\n${source('scripts/client.mjs')}${start}})();\n`);
+fs.writeFileSync(path.join(dist, 'dmsedge.js'), `(() => {\n${source('scripts/ui.mjs')}\n${source('scripts/client.mjs')}${start}})();\n`);
 fs.copyFileSync(path.join(here, 'template.html'), path.join(dist, 'index.html'));
 fs.copyFileSync(path.join(here, 'manifest.json'), path.join(dist, 'manifest.json'));
 fs.copyFileSync(path.join(here, 'resources', 'icon.svg'), path.join(dist, 'resources', 'icon.svg'));
