@@ -17,6 +17,12 @@ section.on { display: flex; }
 .side button { flex: 1 0 auto; }
 .side.wide { width: 320px; }
 .grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-auto-rows: minmax(100px, max-content); gap: 8px; overflow-y: auto; align-content: start; }
+.board { flex: 1; min-width: 0; display: flex; gap: 8px; overflow: auto; }
+.set { flex-basis: 0; min-width: calc(var(--columns) * 190px); display: flex; flex-direction: column; gap: 6px; }
+.set h3 { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 20px; color: var(--accent); white-space: nowrap; }
+.set h3 .emoji { font-size: 22px; }
+.set > div { flex: 1; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(56px, 1fr)); gap: 6px; }
+.set button { justify-content: flex-start; min-width: 0; min-height: 0; padding: 4px 10px; line-height: 1.15; text-align: left; overflow: hidden; }
 .list { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
 .row { display: flex; align-items: center; gap: 16px; text-align: left; flex-shrink: 0; }
 .row.current { border-color: var(--accent); background: #3a2f1c; }

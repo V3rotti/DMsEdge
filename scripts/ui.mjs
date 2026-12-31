@@ -24,7 +24,7 @@ const PAGE = `<nav><strong>DMsEdge</strong>
     </div>
   </section>
   <section id="sound">
-    <div class="side" id="groups"></div><div class="grid" id="sounds"></div>
+    <div class="board" id="sounds"></div>
     <div class="side">
       <button data-sound="stopAll" data-icon="stop" class="danger">Stop all</button>
       <button data-sound="volUp" data-icon="louder">Louder</button><button data-sound="volDown" data-icon="quieter">Quieter</button>
@@ -69,7 +69,7 @@ export function mount(win, adapter) {
   const $ = id => doc.getElementById(id);
   let state = null;
   let sounds = [];
-  let group = null;
+  const SOUND_ROWS = 7;
   let stopMode = false;
   let condTarget = null;
   let armedScene = null;
@@ -159,14 +159,19 @@ export function mount(win, adapter) {
       sounds.length ? 'Reload soundboard:' : 'No sounds yet. Choose your soundboard.json:', input);
   }
   function renderSounds() {
-    const groups = [...new Set(sounds.map(s => s.group))];
-    if (!groups.includes(group)) group = groups[0];
-    $('groups').replaceChildren(...groups.map(g => el('button', {
-      className: g === group ? 'on' : '', onclick: () => { group = g; renderSounds(); }
-    }, emoji(groupIcon(g)), g)));
-    $('sounds').replaceChildren(
-      ...sounds.filter(s => s.group === group).map(s => el('button', { onclick: () => play(s) }, emoji(soundIcon(s)), s.name)),
-      ...[picker()].filter(Boolean));
+    // Alle Soundsets nebeneinander: je SOUND_ROWS Sounds eine Spalte.
+    const sets = new Map();
+    for (const s of sounds) sets.set(s.group, [...(sets.get(s.group) ?? []), s]);
+    $('sounds').replaceChildren(...[...sets].map(([name, list]) => {
+      const columns = Math.ceil(list.length / SOUND_ROWS);
+      const set = el('div', { className: 'set' },
+        el('h3', {}, emoji(groupIcon(name)), name),
+        el('div', {}, ...list.map(s => el('button', { onclick: () => play(s) }, emoji(soundIcon(s)), el('span', {}, s.name)))));
+      set.style.flexGrow = columns;
+      set.style.setProperty('--columns', columns);
+      set.style.setProperty('--rows', SOUND_ROWS);
+      return set;
+    }), ...[picker()].filter(Boolean));
     renderNowPlaying();
   }
   function loadSounds() {
