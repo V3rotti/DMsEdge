@@ -32,14 +32,19 @@ const PAGE = `<nav><strong>DMsEdge</strong>
       <button id="stopMode" data-icon="stopOne" aria-pressed="false">Stop single</button></div>
   </section>
   <section id="combat">
-    <div class="list" id="combatants"></div>
-    <div class="side wide"><div id="round"></div>
+    <div class="side">
+      <button id="previousTurn" data-icon="previous">Previous</button><button id="previousRound" data-icon="round">Previous round</button>
+      <button id="endCombat" data-icon="stop" class="danger">End combat</button></div>
+    <div class="carousel" id="combatants"></div>
+    <div class="side"><div id="round"></div>
       <button id="startCombat" data-icon="play">Start combat</button><button id="nextTurn" data-icon="next" class="primary">Next turn</button>
-      <button id="previousTurn" data-icon="previous">Previous</button><button id="nextRound" data-icon="round">Next round</button></div>
+      <button id="nextRound" data-icon="round">Next round</button>
+      <button id="hideTurn"></button><button id="defeatTurn"></button></div>
   </section>
   <section id="scenes"><div class="grid" id="sceneList"></div></section>
   <section id="exalted">
     <div class="side wide" id="esGroups"></div><div class="grid" id="esScenes"></div>
+    <div class="stagehand" id="stagehand" hidden></div>
     <div class="side wide" id="esControls"></div>
   </section>
 </main>
@@ -77,6 +82,8 @@ export function mount(win, adapter) {
   let esArmed = null;
   let esTimer;
   let esShown = null;
+  let combatShown = null;
+  let endArmed = null;
   const brokenImages = new Set();
 
   // Nur textContent: Namen aus Foundry werden nie als HTML gedeutet.
@@ -177,8 +184,6 @@ export function mount(win, adapter) {
   }
 
   // --- Anzeige ---
-  const statusName = id => state.statuses.find(s => s.id === id)?.name;
-  const conditionText = a => (a.conditions ?? []).map(statusName).filter(Boolean).join(', ');
   const hpText = hp => hp ? `${hp.value}${hp.temp ? `+${hp.temp}` : ''} / ${hp.max}` : '–';
   const stat = (label, value) => el('div', {}, el('small', { textContent: label }), String(value ?? '–'));
 
@@ -272,29 +277,77 @@ export function mount(win, adapter) {
     renderNowPlaying();
   }
 
+  // Der Kämpfer am Zug steht in der Mitte, davor die vergangenen Züge, danach die kommenden.
   function renderCombat() {
     const combat = state.combat;
-    $('round').textContent = combat?.started ? `Round ${combat.round}` : '';
-    for (const id of ['nextTurn', 'previousTurn', 'nextRound']) $(id).disabled = !combat?.started;
-    $('startCombat').disabled = !combat || combat.started;
-    $('combatants').replaceChildren(...(combat?.combatants.length
-      ? combat.combatants.map(c => el('button', {
-        className: `row${c.current ? ' current' : ''}${c.defeated ? ' defeated' : ''}`,
-        onclick: () => c.uuid && openConditions(c.uuid)
-      },
-        el('span', { className: 'init', textContent: c.initiative ?? '–' }),
-        el('span', { className: 'name' }, c.name, el('small', { textContent: [c.hidden && 'hidden', conditionText(c)].filter(Boolean).join(' · ') })),
-        stat('HP', hpText(c.hp)), stat('AC', c.ac)))
-      : [empty('No active combat.')]));
+    const list = combat?.combatants ?? [];
+    const started = Boolean(combat?.started);
+    const turn = started ? list.findIndex(c => c.current) : -1;
+    const now = list[turn];
+    $('round').textContent = started ? `Round ${combat.round}` : '';
+    for (const id of ['nextTurn', 'previousTurn', 'nextRound', 'previousRound']) $(id).disabled = !started;
+    $('startCombat').disabled = !combat || started;
+    $('startCombat').hidden = started;
+    $('endCombat').disabled = !combat;
+    if (!combat) disarmEnd();
+    for (const [id, op, symbol, label] of [['hideTurn', 'toggleHidden', 'hide', now?.hidden ? 'Reveal' : 'Hide'],
+      ['defeatTurn', 'toggleDefeated', 'stopOne', now?.defeated ? 'Revive' : 'Defeated']]) {
+      $(id).replaceChildren(iconSpan(symbol), label);
+      $(id).disabled = !now;
+      $(id).onclick = () => command(op, { id: now.id });
+    }
+    // Nur bei Änderungen neu bauen, sonst verschwinden Symbole zwischen zwei Tipps.
+    const key = JSON.stringify([combat, state.statuses.filter(s => s.img?.startsWith('data:')).length, state === OFFLINE]);
+    if (key === combatShown) return;
+    combatShown = key;
+    const first = turn < 0 ? 0 : (turn - Math.floor((list.length - 1) / 2) + list.length) % list.length;
+    const order = list.map((_, k) => (first + k) % list.length);
+    const nodes = order.flatMap((index, k) => [
+      // Die Rundengrenze liegt vor dem ersten Zug der Reihenfolge.
+      started && index === 0 && k > 0
+        ? el('span', { className: 'newRound' }, `Round ${combat.round + (k > order.indexOf(turn) ? 1 : 0)}`) : null,
+      fighterCard(list[index])
+    ]).filter(Boolean);
+    $('combatants').replaceChildren(...(nodes.length ? nodes : [empty('No active combat.')]));
+    // Nach dem Neubau wieder auf den Zug rücken.
+    shownTurn = null;
     scrollToTurn();
   }
+  function fighterCard(c) {
+    const pct = c.hp?.max ? Math.max(0, Math.min(100, c.hp.value / c.hp.max * 100)) : 0;
+    const fill = el('i', { className: pct <= 33 ? 'low' : '' });
+    fill.style.height = `${pct}%`;
+    const face = portrait({ ...c, ac: c.ac ?? null });
+    face.append(el('span', { className: 'init' }, String(c.initiative ?? '–')), ...(c.hp ? [el('span', { className: 'life' }, fill)] : []));
+    return el('button', {
+      className: ['fighter', c.current && 'current', c.defeated && 'defeated', c.hidden && 'hiddenFighter'].filter(Boolean).join(' '),
+      onclick: () => c.uuid && openConditions(c.uuid)
+    }, face,
+    el('span', { className: 'name', textContent: c.name }),
+    el('span', { className: `hp${c.hp && pct <= 33 ? ' low' : ''}`, textContent: hpText(c.hp) }),
+    conditionIcons(c) ?? el('span', { className: 'cond' }));
+  }
+  function disarmEnd() {
+    win.clearTimeout(endArmed);
+    endArmed = null;
+    $('endCombat').replaceChildren(iconSpan('stop'), 'End combat');
+  }
+  // Zweimal tippen, damit der Kampf nicht aus Versehen weg ist.
+  $('endCombat').onclick = () => {
+    if (endArmed) {
+      disarmEnd();
+      return command('endCombat');
+    }
+    $('endCombat').replaceChildren(iconSpan('stop'), 'Tap again');
+    endArmed = win.setTimeout(disarmEnd, 3000);
+  };
   // Nur beim Zugwechsel scrollen, sonst springt die Liste beim Blättern zurück.
   function scrollToTurn() {
     const current = state?.combat?.combatants.find(c => c.current)?.id ?? null;
     const row = $('combatants').querySelector('.current');
     if (current === shownTurn || !row?.offsetParent) return;
     shownTurn = current;
-    row.scrollIntoView({ block: 'nearest' });
+    row.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   let scenesShown = null;
@@ -356,12 +409,33 @@ export function mount(win, adapter) {
       }
     });
   }
+  function renderStagehand() {
+    const sh = state.exalted?.stagehand;
+    $('stagehand').hidden = !sh;
+    if (!sh) return;
+    const button = (label, symbol, op, args, className = '') => el('button', { className, onclick: () => command(op, args) },
+      symbol ? iconSpan(symbol) : null, el('span', { className: 'clamp', textContent: label }));
+    const heading = text => el('h3', { textContent: text });
+    $('stagehand').replaceChildren(...[
+      heading(sh.scene ? `Stagehand · ${sh.scene}` : 'Stagehand'),
+      sh.battle === 'active' ? button('Back to the scene', 'previous', 'stagehandBattle', {}, 'primary') : null,
+      sh.sceneId && sh.battle !== 'active' ? Object.assign(button('To battle', 'combat', 'stagehandBattle'), { disabled: !sh.battle, title: sh.battle ? '' : 'No battlemap linked' }) : null,
+      sh.alternate === null ? null : button('Alternate picture', 'scenes', 'stagehandAlternate', {}, sh.alternate ? 'on' : ''),
+      sh.missing ? button(`Add party to scene (${sh.missing})`, 'overview', 'stagehandAddParty') : null,
+      sh.party.length ? heading("Who's here tonight") : null,
+      sh.party.length ? el('div', { className: 'pairs' }, ...sh.party.map(p => button(p.name, p.present ? 'check' : 'hide', 'stagehandAbsent', { id: p.id }, p.present ? 'on' : 'off'))) : null,
+      sh.points.length ? heading('Points of interest') : null,
+      ...sh.points.map(p => button(p.label, p.revealed ? 'check' : 'hide', 'stagehandPoint', { id: p.id }, p.revealed ? 'on' : 'off'))
+    ].filter(Boolean));
+  }
+
   function renderExalted() {
     const es = state.exalted;
     // Nur bei eigenen Änderungen neu bauen, sonst verschwinden Tasten mitten im Antippen.
     const key = JSON.stringify([es ?? null, esGroup, esArmed, state === OFFLINE]);
     if (key === esShown) return;
     esShown = key;
+    renderStagehand();
     if (!es) {
       $('esGroups').replaceChildren();
       $('esControls').replaceChildren();
@@ -462,7 +536,7 @@ export function mount(win, adapter) {
   };
   doc.querySelectorAll('[data-sound]').forEach(b => b.onclick = soundActions[b.dataset.sound]);
   $('stopMode').onclick = () => { stopMode = !stopMode; $('stopMode').setAttribute('aria-pressed', stopMode); };
-  for (const op of ['startCombat', 'nextTurn', 'previousTurn', 'nextRound']) $(op).onclick = () => command(op);
+  for (const op of ['startCombat', 'nextTurn', 'previousTurn', 'nextRound', 'previousRound']) $(op).onclick = () => command(op);
   $('quickNext').onclick = () => command('nextTurn');
   $('condClose').onclick = () => $('conditions').close();
   $('fxClose').onclick = () => $('effect').close();

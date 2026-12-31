@@ -37,6 +37,10 @@ unter http://127.0.0.1:47800/setup den Kopplungsschlüssel. Entfernen: `helper\u
 
 Ohne Foundry gehen die Befehle direkt an Syrinscape. Hörbar ist nur etwas, wenn ein Syrinscape-Player läuft.
 
+## Stagehand
+
+Ist Stagehand for Exalted Scenes aktiv, zeigt der Exalted-Reiter dessen Werkzeuge: Anwesenheit, zweites Bild, Kampfkarte und Points of Interest. Porträts verschieben, Atmosphäre und das Einrichten bleiben in Foundry.
+
 ## Discord
 
 Mute und Deafen (links in der Overview) über den Helfer, ohne Foundry. Einmalig: eigene App unter discord.com/developers anlegen, "Public Client" einschalten, Redirect `http://127.0.0.1` eintragen und die Client ID als `clientId` in `%APPDATA%\DMsEdge\discord.json` speichern. Ein Client Secret wird nicht gebraucht.

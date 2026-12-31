@@ -1,5 +1,6 @@
 // Liest den Stand aus Foundry und führt die Befehle des Dashboards aus.
 import { exaltedState, exaltedCommands, image } from './exalted.mjs';
+import { stagehandState, stagehandCommands } from './stagehand.mjs';
 
 // Systemsymbole liegen auf dem Foundry-Server und brauchen dessen Anmeldung. Widget und
 // Browserseite haben die nicht, deshalb gehen die kleinen Bilder direkt mit im Stand.
@@ -146,8 +147,15 @@ async function removeCondition({ uuid, statusId }) {
   return { removed };
 }
 
+function findCombatant(id) {
+  const combatant = activeCombat().combatants.get(id);
+  if (!combatant) throw new Error('Combatant not found');
+  return combatant;
+}
+
 export function snapshot() {
   const combat = game.combat;
+  const exalted = exaltedState();
   return {
     world: game.world.title,
     combat: combat && {
@@ -156,6 +164,7 @@ export function snapshot() {
       combatants: combat.turns.map(c => ({
         ...(c.actor ? actorData(c.actor) : {}),
         id: c.id,
+        img: image(c.actor?.img || c.img),
         current: c.id === combat.combatant?.id,
         defeated: c.isDefeated,
         hidden: c.hidden,
@@ -170,7 +179,7 @@ export function snapshot() {
       .sort((a, b) => a.name.localeCompare(b.name)),
     folders: (game.folders?.filter(f => f.type === 'Scene') ?? [])
       .map(f => ({ id: f.id, name: f.name, parent: f.folder?.id ?? null, sort: f.sort, sorting: f.sorting })),
-    exalted: exaltedState(),
+    exalted: exalted && { ...exalted, stagehand: stagehandState() },
     music: music()
   };
 }
@@ -182,10 +191,25 @@ function activeCombat() {
 
 export const commands = {
   ...exaltedCommands,
+  ...stagehandCommands,
   nextTurn: () => activeCombat().nextTurn(),
   previousTurn: () => activeCombat().previousTurn(),
   nextRound: () => activeCombat().nextRound(),
   startCombat: () => activeCombat().startCombat(),
+  previousRound: () => activeCombat().previousRound(),
+  // Nicht endCombat(): das fragt in Foundry nach, was man am Edge nicht sieht.
+  endCombat: async () => { await activeCombat().delete(); },
+  async toggleHidden({ id }) {
+    const combatant = findCombatant(id);
+    await combatant.update({ hidden: !combatant.hidden });
+  },
+  async toggleDefeated({ id }) {
+    const combatant = findCombatant(id);
+    const defeated = !combatant.isDefeated;
+    await combatant.update({ defeated });
+    // Wie der Tracker in Foundry: dazu das Symbol auf dem Token.
+    await combatant.actor?.toggleStatusEffect(CONFIG.specialStatusEffects?.DEFEATED ?? 'dead', { overlay: true, active: defeated });
+  },
   async toggleCondition({ uuid, statusId }) {
     await (await findTarget(uuid)).toggleStatusEffect(statusId);
   },

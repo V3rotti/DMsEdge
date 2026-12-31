@@ -24,15 +24,34 @@ section.on { display: flex; }
 .set > div { flex: 1; display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(56px, 1fr)); gap: 6px; }
 .set button { justify-content: flex-start; min-width: 0; min-height: 0; padding: 4px 10px; line-height: 1.15; text-align: left; overflow: hidden; }
 .list { flex: 1; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
-.row { display: flex; align-items: center; gap: 16px; text-align: left; flex-shrink: 0; }
-.row.current { border-color: var(--accent); background: #3a2f1c; }
-.row.defeated { opacity: .45; }
-.row .init { width: 56px; font-size: 30px; color: var(--accent); }
-.row .name { flex: 1; font-size: 28px; }
+/* Kampf: Porträts nebeneinander, der aktuelle groß in der Mitte. */
+.carousel { flex: 1; min-width: 0; display: flex; justify-content: safe center; align-items: flex-start; gap: 10px; overflow-x: auto; }
+.fighter { flex: 0 0 210px; height: 90%; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 4px; padding: 8px; }
+.fighter.current { flex-basis: 300px; height: 100%; border: 3px solid var(--accent); background: #3a2f1c; }
+.fighter.defeated { opacity: .4; }
+.fighter.hiddenFighter { border-style: dashed; opacity: .65; }
+.fighter .portrait { flex: 1; width: auto; min-height: 0; }
+.fighter .portrait > img { object-position: top; }
+.fighter .init { position: absolute; top: 4px; left: 18px; font-size: 40px; font-weight: 700; color: #fff; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+.fighter .life { position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: #000; border-radius: 12px 0 0 12px; display: flex; align-items: flex-end; overflow: hidden; }
+.fighter .life i { width: 100%; background: var(--good); }
+.fighter .life i.low { background: var(--danger); }
+.fighter .ac { right: 4px; bottom: 4px; }
+.fighter > .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; flex-shrink: 0; }
+.fighter > .hp { font-size: 26px; font-weight: 700; color: var(--good); line-height: 1.2; flex-shrink: 0; }
+.fighter > .hp.low { color: #e8675c; }
+.fighter > .cond { display: flex; flex-wrap: nowrap; justify-content: center; gap: 4px; height: 56px; overflow-x: auto; flex-shrink: 0; }
+.newRound { align-self: stretch; flex: 0 0 auto; writing-mode: vertical-rl; text-align: center; color: var(--accent); border-left: 2px solid var(--accent); padding: 0 4px; }
+.stagehand { width: 400px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.stagehand h3 { font-size: 20px; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+.stagehand button { flex-shrink: 0; }
+.stagehand button.off { color: var(--mute); }
+.pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex-shrink: 0; }
+.pairs button { justify-content: flex-start; min-width: 0; font-size: 18px; line-height: 1.15; text-align: left; }
 .bar { height: 10px; background: #000; border-radius: 5px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--good); }
 .bar i.low { background: var(--danger); }
-.card small, .row small, .tile small { display: block; font-size: 18px; color: var(--mute); }
+.card small, .tile small { display: block; font-size: 18px; color: var(--mute); }
 .overview-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .discord-quick { flex-shrink: 0; width: 132px; overflow: hidden; }
 .discord-quick > button { flex: 1; flex-direction: column; }
@@ -110,6 +129,15 @@ img.status { width: 32px; height: 32px; flex-shrink: 0; padding: 3px; border-rad
   nav button { min-height: 48px; min-width: 0; font-size: 18px; }
   .dock { height: 128px; }
   .quick button { font-size: 18px; padding: 2px 6px; }
+  .fighter { flex-basis: 130px; }
+  .fighter.current { flex-basis: 180px; }
+  .fighter .init { font-size: 26px; }
+  .fighter > .hp { font-size: 20px; }
+  .fighter > .cond { height: 40px; }
+  .stagehand { width: 260px; }
+  #exalted .side.wide { width: 200px; }
+  #combat .side { width: 150px; }
+  #combat .side button { min-height: 40px; font-size: 18px; }
   .card { min-width: 270px; gap: 4px; padding: 8px; }
   .portrait { width: 76px; min-height: 100px; }
   .initials { font-size: 28px; }

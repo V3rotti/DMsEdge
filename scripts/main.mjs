@@ -3,6 +3,7 @@ import { playSound, parseSoundboard } from './sound.mjs';
 import { mount } from './ui.mjs';
 import { createBridge } from './bridge.mjs';
 import { forgetExalted, setSlideshowPaused } from './exalted.mjs';
+import { loadStagehand } from './stagehand.mjs';
 
 const ID = 'dmsedge';
 const OPEN_FLAG = 'dmsedge-open';
@@ -63,10 +64,16 @@ Hooks.once('ready', () => {
     Hooks.on(`exalted-scenes.${name}`, () => setSlideshowPaused(false));
   }
   // Ebenso kann der erste Stand entstehen, bevor Exalted fertig geladen ist.
-  for (const delay of [2000, 5000, 15000]) setTimeout(changed, delay);
+  for (const delay of [2000, 5000, 15000]) setTimeout(() => { loadStagehand(refresh); changed(); }, delay);
   for (const name of ['createSetting', 'updateSetting']) {
-    Hooks.on(name, setting => { if (setting.key?.startsWith('exalted-scenes.')) changed(); });
+    Hooks.on(name, setting => {
+      if (setting.key?.startsWith('exalted-scenes.')) changed();
+      else if (setting.key?.startsWith('es-stagehand.')) refresh();
+    });
   }
+  // Stagehand liest die Szene aus der Ansicht, die Exalted erst kurz nach dem Hook zeichnet.
+  Hooks.on('exalted-scenes.sceneBroadcast', () => setTimeout(refresh, 1000));
+  loadStagehand(refresh);
   window.addEventListener('pagehide', () => view?.disconnected());
   bridge.connect();
   // Nach F5 das noch offene Fenster wieder übernehmen.

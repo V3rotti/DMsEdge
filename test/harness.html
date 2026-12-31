@@ -56,6 +56,28 @@ window.exaltedModule = location.search.includes('noexalted') ? undefined : { act
 } };
 window.CONFIG = { statusEffects: Object.fromEntries(Array.from({ length: 60 }, (_, i) => i ? [`s${i}`, { id: `s${i}`, name: `Condition number ${i}`, img: '../widget/resources/icon.svg' }] : ['prone', { id: 'prone', name: 'Liegend', img: '../widget/resources/icon.svg' }])) };
 window.canvas = { scene };
+// ?combat=5 startet einen Kampf mit so vielen Teilnehmern, ?turn=2 legt den Zug fest.
+const query = new URLSearchParams(location.search);
+if (query.has('combat')) {
+  const turns = Array.from({ length: Number(query.get('combat')) }, (_, i) => ({
+    id: 'c' + i, name: i === 1 ? 'Falle' : `Kämpfer ${i + 1}`, initiative: 20 - i, hidden: i === 2, isDefeated: i === 3,
+    img: i % 2 ? null : '../widget/resources/icon.svg', actor: i === 1 ? null : i === 0 ? base : make('m' + i, `Kämpfer ${i + 1}`, 30, 14),
+    async update(data) { Object.assign(this, 'defeated' in data ? { isDefeated: data.defeated } : data); Hooks.call('updateCombatant'); }
+  }));
+  const combat = game.combat = {
+    turns, round: 2, started: !query.has('idle'), turn: Number(query.get('turn') ?? 0),
+    get combatant() { return this.turns[this.turn]; },
+    combatants: { get: id => turns.find(t => t.id === id) },
+    nextTurn: async () => { combat.turn = (combat.turn + 1) % turns.length; Hooks.call('updateCombat'); },
+    previousTurn: async () => log('previousTurn'), nextRound: async () => log('nextRound'), previousRound: async () => log('previousRound'),
+    startCombat: async () => { combat.started = true; Hooks.call('updateCombat'); },
+    delete: async () => { log('combat deleted'); game.combat = null; Hooks.call('deleteCombat'); }
+  };
+}
+// ?stagehand lädt die Stagehand-Dateien, die der Test unter diesem Pfad einspielt.
+if (query.has('stagehand')) {
+  document.head.append(Object.assign(document.createElement('script'), { type: 'text/plain', src: '/modules/es-stagehand/scripts/main.mjs' }));
+}
 // Zustände am Testcharakter samt Regelseite und auslösendem Effekt.
 // Wie in Foundry: toggleStatusEffect entfernt nur den reinen Status, nicht den Zaubereffekt.
 const manual = new Set(['prone']);
