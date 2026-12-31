@@ -4,6 +4,17 @@ const FORK = 'syrinscape-control';
 export async function playSound({ op, kind, id, step }) {
   const utils = globalThis.syrinscapeControl?.utils;
   if (!utils) throw new Error('The "Syrinscape Controller" module is not active.');
+  // Der Player startet erst, wenn der Browser Ton freigibt, also nach einem Klick im Foundry-Fenster.
+  if (globalThis.game?.audio?.locked) throw new Error('Click once in the Foundry window to enable sound.');
+  try {
+    return await run(utils, op, kind, id, step);
+  } catch (e) {
+    if (!/config\.init/.test(e.message)) throw e;
+    throw new Error('The Syrinscape player in Foundry has not started. Check its token or reload Foundry.');
+  }
+}
+
+async function run(utils, op, kind, id, step) {
   if (op === 'volume') return changeVolume(utils, step);
   const name = op === 'stopAll' ? 'stopAll' : `${op}${kind === 'elements' ? 'Element' : 'Mood'}`;
   if (await utils[name](id) === false) throw new Error('Syrinscape did not accept the command.');
