@@ -8,7 +8,7 @@ const ID = 'dmsedge';
 const OPEN_FLAG = 'dmsedge-open';
 let win = null;
 let view = null;
-let pending = null;
+let pending = false;
 let lastState = null;
 
 const bridge = createBridge({
@@ -47,7 +47,8 @@ Hooks.once('ready', () => {
   const events = ['createCombat', 'updateCombat', 'deleteCombat', 'createCombatant', 'updateCombatant', 'deleteCombatant',
     'createActor', 'updateActor', 'deleteActor', 'createActiveEffect', 'updateActiveEffect', 'deleteActiveEffect',
     'createItem', 'updateItem', 'deleteItem', 'createScene', 'updateScene', 'deleteScene',
-    'createToken', 'updateToken', 'deleteToken', 'updateActorDelta', 'canvasReady', 'updateUser', 'deleteUser'];
+    'createToken', 'updateToken', 'deleteToken', 'updateActorDelta', 'canvasReady', 'updateUser', 'deleteUser',
+    'renderCombatTracker', 'syrinscapeMoodChanged', 'dmsedge.iconsReady'];
   for (const name of events) Hooks.on(name, refresh);
   const changed = () => { forgetExalted(); refresh(); };
   // Namen fest eingetragen: Exalted stellt seine API womöglich erst nach "ready" bereit.
@@ -99,8 +100,11 @@ function open({ restore = false } = {}) {
 }
 
 function refresh() {
-  clearTimeout(pending);
-  pending = setTimeout(() => {
+  // Kein setTimeout: Chrome bremst Zeitgeber, sobald das Foundry-Fenster verdeckt ist.
+  if (pending) return;
+  pending = true;
+  queueMicrotask(() => {
+    pending = false;
     bridge.push();
     if (!view || win.closed) return;
     const state = snapshot();
@@ -108,5 +112,5 @@ function refresh() {
     if (json === lastState) return;
     lastState = json;
     view.render(state);
-  }, 100);
+  });
 }

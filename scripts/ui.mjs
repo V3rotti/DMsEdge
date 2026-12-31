@@ -15,10 +15,11 @@ const PAGE = `<nav><strong>DMsEdge</strong>
       <div class="tile turn">
         <div><small id="turnRound">Combat</small><strong id="turnNow">–</strong><span id="turnNext"></span></div>
         <button id="quickNext" data-icon="next" class="primary">Next turn</button></div>
-      <div class="tile quick"><div id="quickSounds"></div>
+      <div class="tile quick"><div id="nowPlaying"><small>Now playing</small><strong id="nowMood">–</strong></div>
         <button data-sound="stopAll" data-icon="stop" class="danger">Stop all</button>
         <button data-sound="volDown" data-icon="quieter">Quieter</button><button data-sound="volUp" data-icon="louder">Louder</button></div>
-      <div class="tile scene"><small>Active scene</small><strong id="activeScene">–</strong></div>
+      <div class="tile scene"><small>Foundry scene</small><strong id="activeScene">–</strong>
+        <small>Exalted scene</small><strong id="liveExalted">–</strong></div>
     </div>
     </div>
   </section>
@@ -127,19 +128,23 @@ export function mount(win, adapter) {
 
   // --- Sounds ---
   const soundKey = s => `${s.kind}:${s.id}`;
-  const recentKeys = () => { try { return JSON.parse(localStorage.getItem('dmsedge-recent')) ?? []; } catch { return []; } };
+  // Ohne Foundry weiß nur diese Oberfläche, was sie selbst gestartet hat.
+  let startedHere = null;
   function play(s) {
-    guard(() => adapter.sound({ op: stopMode ? 'stop' : 'play', kind: s.kind, id: s.id }));
-    if (stopMode) return;
-    localStorage.setItem('dmsedge-recent', JSON.stringify([soundKey(s), ...recentKeys().filter(k => k !== soundKey(s))].slice(0, 4)));
-    renderQuick();
+    guard(async () => {
+      await adapter.sound({ op: stopMode ? 'stop' : 'play', kind: s.kind, id: s.id });
+      if (s.kind !== 'moods') return;
+      startedHere = stopMode ? null : s.id;
+      renderNowPlaying();
+    });
   }
-  function renderQuick() {
-    const recent = recentKeys().map(k => sounds.find(s => soundKey(s) === k)).filter(Boolean);
-    const list = [...new Set([...recent, ...sounds])].slice(0, 4);
-    // Reihenfolge stabil halten, damit die Tasten beim Antippen nicht wandern.
-    list.sort((a, b) => sounds.indexOf(a) - sounds.indexOf(b));
-    $('quickSounds').replaceChildren(...list.map(s => el('button', { onclick: () => play(s) }, emoji(soundIcon(s)), s.name)));
+  function renderNowPlaying() {
+    const playing = state?.music ?? (startedHere === null ? [] : [{ id: startedHere }]);
+    const names = playing.map(mood => {
+      const known = sounds.find(s => s.kind === 'moods' && s.id === mood.id);
+      return known ? `${soundIcon(known)} ${known.name}` : mood.name ?? `Mood ${mood.id}`;
+    });
+    $('nowMood').textContent = names.join(', ') || '–';
   }
   function picker() {
     const input = el('input', { type: 'file', accept: '.json' });
@@ -160,7 +165,7 @@ export function mount(win, adapter) {
     $('sounds').replaceChildren(
       ...sounds.filter(s => s.group === group).map(s => el('button', { onclick: () => play(s) }, emoji(soundIcon(s)), s.name)),
       ...[picker()].filter(Boolean));
-    renderQuick();
+    renderNowPlaying();
   }
   function loadSounds() {
     guard(() => { sounds = adapter.sounds(); });
@@ -225,6 +230,8 @@ export function mount(win, adapter) {
     $('turnNext').textContent = next ? `Up next: ${next.name}` : '';
     $('quickNext').disabled = !combat;
     $('activeScene').textContent = state.scenes.find(s => s.active)?.name ?? '–';
+    $('liveExalted').textContent = state.exalted?.scenes.find(s => s.id === state.exalted.live)?.name ?? '–';
+    renderNowPlaying();
   }
 
   function renderCombat() {
@@ -430,7 +437,11 @@ export function mount(win, adapter) {
     scrollToTurn();
   });
   const soundActions = {
-    stopAll: () => guard(() => adapter.sound({ op: 'stopAll' })),
+    stopAll: () => guard(async () => {
+      await adapter.sound({ op: 'stopAll' });
+      startedHere = null;
+      renderNowPlaying();
+    }),
     volUp: () => changeVolume(0.05),
     volDown: () => changeVolume(-0.05)
   };

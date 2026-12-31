@@ -1,6 +1,31 @@
 // Liest den Stand aus Foundry und führt die Befehle des Dashboards aus.
 import { exaltedState, exaltedCommands, image } from './exalted.mjs';
 
+// Systemsymbole liegen auf dem Foundry-Server und brauchen dessen Anmeldung. Widget und
+// Browserseite haben die nicht, deshalb gehen die kleinen Bilder direkt mit im Stand.
+const icons = new Map();
+function statusIcon(src) {
+  const url = image(src);
+  if (!url) return null;
+  if (!icons.has(url)) {
+    icons.set(url, url);
+    fetch(url).then(r => r.ok ? r.blob() : null).then(blob => {
+      if (!blob || blob.size > 30000) return;
+      const reader = new FileReader();
+      reader.onload = () => { icons.set(url, reader.result); Hooks.callAll('dmsedge.iconsReady'); };
+      reader.readAsDataURL(blob);
+    }).catch(() => { /* Dann bleibt die Adresse. */ });
+  }
+  return icons.get(url);
+}
+
+// Laufende Moods, so wie der Syrinscape Controller sie kennt.
+function music() {
+  const storage = globalThis.syrinscapeControl?.storage;
+  if (!storage?.playingMoods) return null;
+  return storage.playingMoods.map(id => ({ id: Number(id), name: storage.soundData?.get(id)?.name ?? null }));
+}
+
 function actorData(actor) {
   const a = actor.system?.attributes ?? {};
   return {
@@ -75,11 +100,12 @@ export function snapshot() {
       }))
     },
     party: party().map(memberData),
-    statuses: statuses.map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id), img: image(s.img ?? s.icon) })),
+    statuses: statuses.map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id), img: statusIcon(s.img ?? s.icon) })),
     scenes: game.scenes.contents
       .map(s => ({ id: s.id, name: s.name, active: s.active, thumb: image(s.thumb) }))
       .sort((a, b) => a.name.localeCompare(b.name)),
-    exalted: exaltedState()
+    exalted: exaltedState(),
+    music: music()
   };
 }
 

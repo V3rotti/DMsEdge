@@ -61,13 +61,16 @@ nav #dcMute, nav #dcDeaf { min-width: 72px; }
 .turn strong, .scene strong { display: block; font-size: 30px; }
 .turn button { width: 220px; }
 .quick { flex: 3; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr 1fr; gap: 8px; }
-#quickSounds { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; min-height: 0; }
+#nowPlaying { grid-column: 1 / -1; min-width: 0; min-height: 0; }
+#nowPlaying small, .scene small { display: block; font-size: 18px; color: var(--mute); }
+#nowMood { display: block; font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scene strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scene { flex: 1; }
 .quick button, .turn button { min-height: 0; line-height: 1.2; overflow: hidden; }
 .grid button { flex-direction: column; gap: 4px; line-height: 1.2; overflow: hidden; }
 .ic { display: inline-flex; flex-shrink: 0; }
 .emoji { font-size: 30px; line-height: 1; flex-shrink: 0; }
-img.status { width: 40px; height: 40px; }
+img.status { width: 32px; height: 32px; flex-shrink: 0; padding: 3px; border-radius: 6px; background: #6b7080; }
 #sceneList, #esScenes { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 160px; }
 .grid button.shot { position: relative; padding: 0; justify-content: flex-end; border-width: 3px; }
 .grid button.shot.on { border-width: 6px; }
@@ -75,7 +78,10 @@ img.status { width: 40px; height: 40px; }
 .shot .caption { position: relative; width: 100%; padding: 4px 8px; background: rgba(0, 0, 0, .72); font-size: 20px; }
 .shot.waiting { border-color: var(--accent); }
 .shot.waiting .caption { background: var(--accent); color: #16130d; font-weight: 600; }
+#condList { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows: minmax(48px, 60px); gap: 6px; }
+#condList button { flex-direction: row; justify-content: flex-start; min-height: 0; padding: 4px 8px; font-size: 18px; text-align: left; }
 @media (max-height: 560px) {
+  #nowMood { font-size: 22px; }
   #sceneList, #esScenes { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-auto-rows: 100px; }
   .emoji { font-size: 22px; }
   .icon { width: 24px; height: 24px; }

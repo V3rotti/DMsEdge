@@ -5,7 +5,7 @@
 const hooks = {};
 window.Hooks = {
   on: (n, f) => (hooks[n] ??= []).push(f), once: (n, f) => Hooks.on(n, f),
-  call: (n, ...a) => (hooks[n] ?? []).forEach(f => f(...a))
+  call: (n, ...a) => (hooks[n] ?? []).forEach(f => f(...a)), callAll: (n, ...a) => Hooks.call(n, ...a)
 };
 const log = t => document.getElementById('log').textContent += t + '\n';
 const make = (id, name, hp, ac, flags = {}) => ({
@@ -52,10 +52,10 @@ window.exaltedModule = location.search.includes('noexalted') ? undefined : { act
   broadcast: { getActiveSceneId: () => es.live, getState: () => ({ mode: es.mode }),
     scene: id => done('show ' + id, () => es.live = id)(), stop: done('broadcast stop', () => es.live = null) }
 } };
-window.CONFIG = { statusEffects: { prone: { id: 'prone', name: 'Liegend' } } };
+window.CONFIG = { statusEffects: Object.fromEntries(Array.from({ length: 60 }, (_, i) => i ? [`s${i}`, { id: `s${i}`, name: `Condition number ${i}`, img: '../widget/resources/icon.svg' }] : ['prone', { id: 'prone', name: 'Liegend', img: '../widget/resources/icon.svg' }])) };
 window.canvas = { scene };
 window.ui = { notifications: { warn: log } };
-window.syrinscapeControl = { utils: Object.fromEntries(['playMood', 'stopMood', 'playElement', 'stopElement', 'stopAll', 'setVolume']
+window.syrinscapeControl = { storage: { playingMoods: [5], soundData: { get: () => ({ name: 'Test Mood' }) } }, utils: Object.fromEntries(['playMood', 'stopMood', 'playElement', 'stopElement', 'stopAll', 'setVolume']
   .map(n => [n, async (...a) => (log(n + ' ' + JSON.stringify(a)), true)])) };
 window.transform = on => { scene.tokens = [{ actor: on ? bear : base }]; Hooks.call('updateToken'); };
 await import('../scripts/main.mjs');
