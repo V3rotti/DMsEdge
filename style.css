@@ -29,13 +29,13 @@ section.on { display: flex; }
 .card small, .row small, .tile small { display: block; font-size: 18px; color: var(--mute); }
 #overview { flex-direction: column; }
 .cards { flex: 1; min-height: 0; display: flex; gap: 10px; overflow: auto; }
-.card { flex: 1; min-width: 320px; max-width: 520px; display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; text-align: left; padding: 12px; overflow-y: auto; }
+.card { flex: 1; min-width: 320px; max-width: 520px; display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 8px; text-align: left; padding: 12px; overflow-y: auto; }
 .card:active { transform: none; }
 .head { display: flex; gap: 14px; }
 .who { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .who > span, .who small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .card .name { font-size: 28px; font-weight: 600; line-height: 1.15; }
-.who > span.name { white-space: normal; }
+.who > span.name, .who small { white-space: normal; overflow-wrap: anywhere; }
 .card .hp { font-size: 36px; font-weight: 700; color: var(--good); }
 .card .hp.low { color: #e8675c; }
 .hp em { font-style: normal; color: #7fc4ff; }
