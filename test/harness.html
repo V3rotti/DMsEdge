@@ -24,13 +24,34 @@ const game = window.game = {
   users: [{ isGM: true }, { isGM: false, character: base }],
   actors: [base, stale], i18n: { localize: x => x },
   scenes: { active: scene, contents: [scene], get: () => scene },
-  modules: { get: () => (game.mod ??= {}) },
+  modules: { get: id => id === 'exalted-scenes' ? window.exaltedModule : (game.mod ??= {}) },
   settings: {
     register: (_, k, d) => stored[k] ??= localStorage.getItem('h-' + k) ?? d.default,
     get: (m, k) => m === 'syrinscape-control' ? (k === 'ownVolume' ? true : (stored.fork ??= 0.5)) : stored[k],
     set: (m, k, v) => { if (m === 'syrinscape-control') return void (stored.fork = v); stored[k] = v; localStorage.setItem('h-' + k, v); }
   }
 };
+// Attrappe für Exalted Scenes. Startet leer (noch nicht initialisiert); ?noexalted schaltet sie ab.
+const es = window.es = { ready: false, live: null, mode: null, fail: false };
+const list = items => () => es.ready ? items : [];
+const done = (text, change) => async () => {
+  log(text);
+  if (es.fail) return { success: false, error: 'Mock refused' };
+  change?.();
+  Hooks.call('exalted-scenes.sceneBroadcast');
+  return { success: true };
+};
+window.exaltedModule = location.search.includes('noexalted') ? undefined : { active: true, api: {
+  hooks: { SCENE_BROADCAST: 'exalted-scenes.sceneBroadcast', PRE_SCENE_DELETE: 'exalted-scenes.preSceneDelete' },
+  scenes: { getAll: list([{ id: 'x1', name: 'Tavern', folder: 'f1', preparation: {} }, { id: 'x2', name: 'Crater', folder: null }]) },
+  folders: { getAll: list([{ id: 'f1', name: 'Emberwood' }]) },
+  slideshows: { getAll: list([{ id: 's1', name: 'Intro' }]),
+    play: id => done('play ' + id, () => es.mode = 'slideshow')(), next: done('next'), previous: done('previous'),
+    pause: done('pause'), resume: done('resume'), stop: done('slideshow stop', () => es.mode = null) },
+  sequences: { next: done('seq next'), previous: done('seq previous'), stop: done('seq stop') },
+  broadcast: { getActiveSceneId: () => es.live, getState: () => ({ mode: es.mode }),
+    scene: id => done('show ' + id, () => es.live = id)(), stop: done('broadcast stop', () => es.live = null) }
+} };
 window.CONFIG = { statusEffects: { prone: { id: 'prone', name: 'Liegend' } } };
 window.canvas = { scene };
 window.ui = { notifications: { warn: log } };

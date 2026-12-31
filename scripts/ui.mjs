@@ -2,7 +2,7 @@
 
 const PAGE = `<nav><strong>DMsEdge</strong>
   <button data-tab="overview" class="on">Overview</button><button data-tab="combat">Combat</button>
-  <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button>
+  <button data-tab="sound">Audio</button><button data-tab="scenes">Scenes</button><button data-tab="exalted">Exalted</button>
   <span id="status"></span><button id="full">Fullscreen</button></nav>
 <main>
   <section id="overview" class="on">
@@ -31,6 +31,10 @@ const PAGE = `<nav><strong>DMsEdge</strong>
       <button id="previousTurn">Previous</button><button id="nextRound">Next round</button></div>
   </section>
   <section id="scenes"><div class="grid" id="sceneList"></div></section>
+  <section id="exalted">
+    <div class="side wide" id="esGroups"></div><div class="grid" id="esScenes"></div>
+    <div class="side wide" id="esControls"></div>
+  </section>
 </main>
 <dialog id="conditions"><header><strong id="condTitle"></strong><button id="condClose">Done</button></header>
   <div class="grid" id="condList"></div></dialog>
@@ -55,6 +59,10 @@ export function mount(win, adapter) {
   let armTimer;
   let toastTimer;
   let shownTurn = null;
+  let esGroup = null;
+  let esArmed = null;
+  let esTimer;
+  let esShown = null;
   const brokenImages = new Set();
 
   // Nur textContent: Namen aus Foundry werden nie als HTML gedeutet.
@@ -219,6 +227,65 @@ export function mount(win, adapter) {
     })) : [empty('No scenes.')]));
   }
 
+  // Zweimal tippen, weil die Spieler das sofort sehen.
+  function armed(key, label, action, className = '') {
+    return el('button', {
+      textContent: esArmed === key ? `Show? ${label}` : label,
+      className,
+      onclick: () => {
+        const confirmed = esArmed === key;
+        clearTimeout(esTimer);
+        esArmed = confirmed ? null : key;
+        if (confirmed) action();
+        else esTimer = setTimeout(() => { esArmed = null; renderExalted(); }, 3000);
+        renderExalted();
+      }
+    });
+  }
+  function renderExalted() {
+    const es = state.exalted;
+    // Nur bei eigenen Änderungen neu bauen, sonst verschwinden Tasten mitten im Antippen.
+    const key = JSON.stringify([es ?? null, esGroup, esArmed, state === OFFLINE]);
+    if (key === esShown) return;
+    esShown = key;
+    if (!es) {
+      $('esGroups').replaceChildren();
+      $('esControls').replaceChildren();
+      $('esScenes').replaceChildren(empty(state === OFFLINE ? 'Foundry is not connected.'
+        : 'Exalted Scenes is not available. Update the DMsEdge module or enable Exalted Scenes.'));
+      return;
+    }
+    const known = new Set(es.folders.map(f => f.id));
+    const groups = [
+      { id: 'prepared', name: 'Prepared', match: s => s.prepared },
+      ...es.folders.map(f => ({ id: f.id, name: f.name, match: s => s.folder === f.id })),
+      { id: 'root', name: 'No folder', match: s => !known.has(s.folder) }
+    ].filter(g => es.scenes.some(g.match));
+    const group = groups.find(g => g.id === esGroup) ?? groups[0];
+    $('esGroups').replaceChildren(...groups.map(g => el('button', {
+      textContent: g.name, className: g === group ? 'on' : '',
+      onclick: () => { esGroup = g.id; renderExalted(); }
+    })));
+    const scenes = group ? es.scenes.filter(group.match).sort((a, b) => a.name.localeCompare(b.name)) : [];
+    $('esScenes').replaceChildren(...(scenes.length
+      ? scenes.map(s => armed(`scene:${s.id}`, s.name, () => command('exaltedShow', { id: s.id }), s.id === es.live ? 'on' : ''))
+      : [empty('No scenes.')]));
+
+    const button = (label, op, className = '') => el('button', { textContent: label, className, onclick: () => command(op) });
+    const controls = [];
+    if (es.mode === 'slideshow') {
+      controls.push(button('Previous slide', 'slideshowPrevious'), button('Next slide', 'slideshowNext', 'primary'),
+        button('Pause', 'slideshowPause'), button('Resume', 'slideshowResume'), button('Stop slideshow', 'slideshowStop', 'danger'));
+    } else if (es.mode === 'sequence') {
+      controls.push(button('Previous step', 'sequencePrevious'), button('Next step', 'sequenceNext', 'primary'),
+        button('Stop sequence', 'sequenceStop', 'danger'));
+    } else {
+      controls.push(button('Stop showing', 'exaltedStop', 'danger'),
+        ...es.slideshows.map(s => armed(`show:${s.id}`, `▶ ${s.name}`, () => command('slideshowPlay', { id: s.id }))));
+    }
+    $('esControls').replaceChildren(...controls);
+  }
+
   function openConditions(uuid) {
     condTarget = uuid;
     $('conditions').showModal();
@@ -263,6 +330,7 @@ export function mount(win, adapter) {
     renderOverview();
     renderCombat();
     renderScenes();
+    renderExalted();
     renderConditions();
   }
   if (adapter.noFullscreen) $('full').remove();

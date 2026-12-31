@@ -1,4 +1,5 @@
 // Liest den Stand aus Foundry und führt die Befehle des Dashboards aus.
+import { exaltedState, exaltedCommands } from './exalted.mjs';
 
 function actorData(actor) {
   const a = actor.system?.attributes ?? {};
@@ -79,7 +80,8 @@ export function snapshot() {
     statuses: statuses.map(([id, s]) => ({ id: s.id ?? id, name: game.i18n.localize(s.name ?? s.label ?? id) })),
     scenes: game.scenes.contents
       .map(s => ({ id: s.id, name: s.name, active: s.active }))
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+    exalted: exaltedState()
   };
 }
 
@@ -89,6 +91,7 @@ function activeCombat() {
 }
 
 export const commands = {
+  ...exaltedCommands,
   nextTurn: () => activeCombat().nextTurn(),
   previousTurn: () => activeCombat().previousTurn(),
   nextRound: () => activeCombat().nextRound(),

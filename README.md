@@ -17,6 +17,10 @@ Manifest-URL:
 
 Als GM in den Token-Werkzeugen "Open DMsEdge" wählen. Für Sounds muss "Syrinscape Controller" aktiv sein.
 
+## Exalted Scenes
+
+Der Reiter "Exalted" zeigt Szenen (vorbereitete und je Ordner), stoppt die Anzeige und steuert Diashows und Sequenzen. Antippen, dann bestätigen.
+
 ## Helfer
 
 Braucht Node.js 20 oder neuer. Im heruntergeladenen Repository:
@@ -33,7 +37,7 @@ unter http://127.0.0.1:47800/setup den Kopplungsschlüssel. Entfernen: `helper\u
 
 Ohne Foundry gehen die Befehle direkt an Syrinscape. Hörbar ist nur etwas, wenn ein Syrinscape-Player läuft.
 
-## iCUE-Widget (noch nicht in iCUE getestet)
+## iCUE-Widget
 
 `widget/dist/dmsedge.icuewidget` in iCUE über "+" importieren und in den Widget-Einstellungen den
 Kopplungsschlüssel eintragen. Der Helfer muss laufen. Neu bauen: `node widget/build.mjs`, dann

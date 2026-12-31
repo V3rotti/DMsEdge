@@ -17,7 +17,9 @@ const FILES = {
   '/scripts/ui.mjs': ['scripts/ui.mjs', 'text/javascript'],
   '/scripts/client.mjs': ['scripts/client.mjs', 'text/javascript']
 };
-const FOUNDRY_OPS = ['nextTurn', 'previousTurn', 'nextRound', 'startCombat', 'toggleCondition', 'activateScene'];
+const FOUNDRY_OPS = ['nextTurn', 'previousTurn', 'nextRound', 'startCombat', 'toggleCondition', 'activateScene',
+  'exaltedShow', 'exaltedStop', 'slideshowPlay', 'slideshowPause', 'slideshowResume', 'slideshowNext',
+  'slideshowPrevious', 'slideshowStop', 'sequenceNext', 'sequencePrevious', 'sequenceStop'];
 
 export function foundryOriginAllowed(origin, extra = []) {
   if (extra.includes(origin)) return true;

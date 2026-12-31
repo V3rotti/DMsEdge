@@ -2,6 +2,7 @@ import { snapshot, commands } from './data.mjs';
 import { playSound, parseSoundboard } from './sound.mjs';
 import { mount } from './ui.mjs';
 import { createBridge } from './bridge.mjs';
+import { forgetExalted } from './exalted.mjs';
 
 const ID = 'dmsedge';
 const OPEN_FLAG = 'dmsedge-open';
@@ -48,6 +49,14 @@ Hooks.once('ready', () => {
     'createItem', 'updateItem', 'deleteItem', 'createScene', 'updateScene', 'deleteScene',
     'createToken', 'updateToken', 'deleteToken', 'updateActorDelta', 'canvasReady', 'updateUser', 'deleteUser'];
   for (const name of events) Hooks.on(name, refresh);
+  const changed = () => { forgetExalted(); refresh(); };
+  const exalted = game.modules.get('exalted-scenes')?.api;
+  for (const [key, name] of Object.entries(exalted?.hooks ?? {})) {
+    if (!key.startsWith('PRE_')) Hooks.on(name, changed);
+  }
+  for (const name of ['createSetting', 'updateSetting']) {
+    Hooks.on(name, setting => { if (setting.key?.startsWith('exalted-scenes.')) changed(); });
+  }
   window.addEventListener('pagehide', () => view?.disconnected());
   bridge.connect();
   // Nach F5 das noch offene Fenster wieder übernehmen.
