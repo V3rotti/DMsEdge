@@ -268,7 +268,7 @@ export function mount(win, adapter) {
   const OFFLINE = { statuses: [], party: [], scenes: [], combat: null };
   function renderOverview() {
     $('members').replaceChildren(...(state.party.length ? state.party.map(memberCard)
-      : [empty(state === OFFLINE ? 'Foundry is not connected. Sounds still work.' : 'No player has an assigned character.')]));
+      : [empty(state === OFFLINE ? 'Foundry is not connected. Sounds still work.' : 'No assigned character is here tonight.')]));
     renderTurn();
     $('activeScene').textContent = state.scenes.find(s => s.active)?.name ?? '–';
     $('liveExalted').textContent = state.exalted?.scenes.find(s => s.id === state.exalted.live)?.name ?? '–';

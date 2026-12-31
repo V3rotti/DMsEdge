@@ -1,6 +1,6 @@
 // Liest den Stand aus Foundry und führt die Befehle des Dashboards aus.
 import { exaltedState, exaltedCommands, image } from './exalted.mjs';
-import { stagehandState, stagehandCommands } from './stagehand.mjs';
+import { stagehandState, stagehandCommands, absentActors } from './stagehand.mjs';
 
 // Systemsymbole liegen auf dem Foundry-Server und brauchen dessen Anmeldung. Widget und
 // Browserseite haben die nicht, deshalb gehen die kleinen Bilder direkt mit im Stand.
@@ -74,10 +74,11 @@ function memberData(actor) {
   };
 }
 
-// Nur Charaktere, die einem Spieler fest zugewiesen sind.
+// Nur Charaktere, die einem Spieler fest zugewiesen sind und laut Stagehand heute da sind.
 export function party() {
   const assigned = game.users.filter(u => !u.isGM && u.character).map(u => u.character);
-  return [...new Set(assigned)].sort((a, b) => a.name.localeCompare(b.name));
+  const absent = absentActors();
+  return [...new Set(assigned)].filter(a => !absent.has(a.id)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function statusList() {

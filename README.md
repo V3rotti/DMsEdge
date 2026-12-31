@@ -39,7 +39,7 @@ Ohne Foundry gehen die Befehle direkt an Syrinscape. Hörbar ist nur etwas, wenn
 
 ## Stagehand
 
-Ist Stagehand for Exalted Scenes aktiv, zeigt der Exalted-Reiter dessen Werkzeuge: Anwesenheit, zweites Bild, Kampfkarte und Points of Interest. Porträts verschieben, Atmosphäre und das Einrichten bleiben in Foundry.
+Ist Stagehand for Exalted Scenes aktiv, zeigt die Overview nur die Charaktere, die unter "Who's here tonight" angehakt sind, und der Exalted-Reiter dessen Werkzeuge: Anwesenheit, zweites Bild, Kampfkarte und Points of Interest. Porträts verschieben, Atmosphäre und das Einrichten bleiben in Foundry.
 
 ## Discord
 

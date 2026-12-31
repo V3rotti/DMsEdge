@@ -26,6 +26,22 @@ const exalted = () => game.modules.get('exalted-scenes')?.api;
 // Die Ansicht in Foundry kennt auch die Vorschau; bis sie gezeichnet ist, zählt die laufende Szene.
 const sceneId = () => parts.stage.currentSceneId() ?? exalted()?.broadcast.getActiveSceneId() ?? null;
 
+// Charaktere, die in Stagehand unter "Who's here tonight" nicht angehakt sind (als Actor-IDs).
+export function absentActors() {
+  try {
+    if (!game.modules.get(ID)?.active) return new Set();
+    const absent = new Set(setting('absent'));
+    const characters = exalted()?.characters.getAll() ?? [];
+    const actorOf = c => c.actorId ?? exalted().characters.get(c.id)?.actorId;
+    // Hat ein Charakter mehrere Figuren, reicht eine anwesende.
+    const present = new Set(characters.filter(c => !absent.has(c.id)).map(actorOf));
+    return new Set(characters.filter(c => absent.has(c.id)).map(actorOf).filter(id => id && !present.has(id)));
+  } catch (e) {
+    console.warn('dmsedge | Stagehand', e);
+    return new Set();
+  }
+}
+
 export function stagehandState() {
   if (!parts) return null;
   try {
